@@ -1,5 +1,6 @@
 {
   "name": "terrazzo-react-native-workspace",
+  "license": "MIT",
   "private": true,
   "repository": {
     "type": "git",

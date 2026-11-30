@@ -4,8 +4,8 @@ A [Terrazzo plugin](https://terrazzo.app/docs/reference/plugin-api/) that
 generates tokens for React Native's `StyleSheet.create`. The generated TypeScript
 module has no runtime dependencies and works in Expo Go.
 
-This package is under development and has not been published. The
-[workspace example](../../examples/expo) consumes it locally.
+Install it with `@terrazzo/cli` and `@terrazzo/parser`. The
+[workspace example](../../examples/expo) shows a complete Expo app.
 
 ```ts
 // terrazzo.config.ts
@@ -91,8 +91,21 @@ Generated modules need no runtime dependencies or additional styling solution.
 Custom dash patterns, unsupported border styles, and typography properties with
 no native mapping fail with the token ID in the error. Duration, cubic Bézier,
 transition, boolean, string, and link tokens have no direct style mapping and
-also fail; exclude irrelevant tokens with Terrazzo's `ignore.tokens` configuration.
-See the
+also fail by default. Pass `unsupported: 'skip'` to leave those types out, or
+choose tokens by ID:
+
+```ts
+reactNative({
+  include: ['color.*', 'space.*', 'typography.*'],
+  exclude: ['color.ramp.*'],
+  unsupported: 'skip',
+});
+```
+
+`include` and `exclude` take Terrazzo's token ID globs, as in
+`@terrazzo/plugin-css`. They decide which tokens appear in the module; an
+included alias still resolves through excluded tokens. Unlike Terrazzo's
+`ignore.tokens`, they don't remove tokens from other plugins' output. See the
 [conversion contract](../../docs/workspace.md#conversion-contract) for color,
 typography, and platform details.
 

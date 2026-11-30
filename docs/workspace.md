@@ -64,8 +64,11 @@ same keys: the tokens whose value differs from the default in any configured
 context. A token defined in only some contexts is rejected, because Terrazzo
 stores transforms only for tokens in the default context. Alternate legacy modes
 are not emitted. Duration, cubic Bézier, transition, boolean, string,
-and link tokens have no direct native style mapping and are rejected. Use
-Terrazzo's `ignore.tokens` to exclude tokens outside the native output's scope.
+and link tokens have no direct native style mapping and are rejected unless
+`unsupported: 'skip'` leaves them out. `include` and `exclude` choose tokens by
+ID for this output only, so a shared token source can carry web-only tokens
+without Terrazzo's global `ignore.tokens`. Filtered tokens still take part in
+alias resolution.
 
 ### Color conversion
 

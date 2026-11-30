@@ -7,7 +7,8 @@ with React Native's built-in styling API.
 
 The plugin supports colors (including OKLCH and Display P3), numbers, px/rem
 dimensions, font families and weights, typography, borders, stroke styles,
-shadows, gradients, and aliases in the default resolver context. Colors are
+shadows, gradients, and aliases, with optional light, dark, or other resolver
+contexts generated alongside the default. Colors are
 converted to sRGB during generation; the app needs no color conversion library.
 
 The optional [`terrazzo-color-mix`](packages/terrazzo-color-mix/README.md) package
@@ -46,7 +47,7 @@ and scan the QR code in Expo Go. Use `pnpm dev:web` for the browser preview.
 
 See the [plugin usage](packages/terrazzo-react-native/README.md) and
 [technical documentation](docs/README.md) for the current contract and workspace
-structure. The package has not been published.
+structure. Both packages are published to npm.
 
 The example targets Expo SDK 58. Shadows use React Native's `boxShadow`, and
 gradients use `backgroundImage`; see the [compatibility notes](docs/workspace.md#native-api-compatibility).

@@ -657,3 +657,72 @@ test('rejects tokens that only some contexts define', async () => {
     generate(themed(accent, {}, {}), { contexts: themes }, [], resolverFile),
   ).rejects.toThrow('accent is not defined in context "dark".');
 });
+
+test('generates only included tokens, while aliases still resolve through excluded ones', async () => {
+  const tokens = await importTokens(
+    {
+      ramp: {
+        $type: 'color',
+        blue: { $value: { colorSpace: 'srgb', components: [0, 0, 1] } },
+      },
+      color: { $type: 'color', link: { $value: '{ramp.blue}' } },
+      space: {
+        $type: 'dimension',
+        small: { $value: { value: 4, unit: 'px' } },
+        debug: { $value: { value: 99, unit: 'px' } },
+      },
+    },
+    { include: ['color.*', 'space.*'], exclude: ['space.debug'] },
+  );
+  expect(tokens).toEqual({ 'color.link': '#0000ffff', 'space.small': 4 });
+});
+
+test('can skip token types without a native mapping', async () => {
+  const tokens = await importTokens(
+    {
+      duration: { $type: 'duration', $value: { value: 200, unit: 'ms' } },
+      easing: { $type: 'cubicBezier', $value: [0.4, 0, 0.2, 1] },
+      flag: { $type: 'boolean', $value: true },
+      space: { $type: 'dimension', $value: { value: 8, unit: 'px' } },
+    },
+    { unsupported: 'skip' },
+  );
+  expect(tokens).toEqual({ space: 8 });
+  // Values that a supported type can't express still fail.
+  await expect(
+    generate(
+      { space: { $type: 'dimension', $value: { value: 1, unit: 'em' } } },
+      { unsupported: 'skip' },
+    ),
+  ).rejects.toThrow('space: em dimensions require');
+  expect(() =>
+    reactNative({ unsupported: 'ignore' as unknown as 'skip' }),
+  ).toThrow("unsupported must be 'error' or 'skip'.");
+});
+
+test('applies token filters to every context', async () => {
+  const black = { colorSpace: 'srgb', components: [0, 0, 0] };
+  const white = { colorSpace: 'srgb', components: [1, 1, 1] };
+  const contents = await generate(
+    themed(
+      {
+        ink: { $type: 'color', $value: black },
+        debug: { $type: 'color', $value: black },
+      },
+      {
+        ink: { $type: 'color', $value: white },
+        debug: { $type: 'color', $value: white },
+      },
+      {},
+    ),
+    { contexts: themes, exclude: ['debug'] },
+    [],
+    resolverFile,
+  );
+  const { tokens, contexts } = await importModule(contents);
+  expect(tokens).toEqual({ ink: '#000000ff' });
+  expect(contexts).toEqual({
+    light: { ink: '#000000ff' },
+    dark: { ink: '#ffffffff' },
+  });
+});

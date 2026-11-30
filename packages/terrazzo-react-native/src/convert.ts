@@ -166,6 +166,24 @@ function typography(
   return result;
 }
 
+const nativeTypes = new Set<string>([
+  'number',
+  'fontWeight',
+  'dimension',
+  'color',
+  'fontFamily',
+  'strokeStyle',
+  'typography',
+  'border',
+  'shadow',
+  'gradient',
+]);
+
+/** Whether a token type has a React Native style mapping. */
+export function hasNativeMapping(type: string): boolean {
+  return nativeTypes.has(type);
+}
+
 export function convertToken(
   token: TokenNormalized,
   options: ConversionOptions,

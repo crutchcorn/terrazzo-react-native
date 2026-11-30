@@ -3,8 +3,13 @@ import type {
   ResolverInput,
   TokenNormalizedSet,
 } from '@terrazzo/parser';
-import { parseColor } from '@terrazzo/token-tools';
-import { color, convertToken, type ConversionOptions } from './convert.js';
+import { CachedWildcardMatcher, parseColor } from '@terrazzo/token-tools';
+import {
+  color,
+  convertToken,
+  hasNativeMapping,
+  type ConversionOptions,
+} from './convert.js';
 import { applyColorOverrides } from './color-overrides.js';
 
 export interface ReactNativeOptions extends Partial<ConversionOptions> {
@@ -14,6 +19,16 @@ export interface ReactNativeOptions extends Partial<ConversionOptions> {
    * contexts, e.g. `{ light: { theme: 'light' }, dark: { theme: 'dark' } }`.
    */
   contexts?: Record<string, ResolverInput>;
+  /** Token ID globs to generate, such as `['color.*', 'space.*']`. Defaults to all. */
+  include?: string[];
+  /** Token ID globs to leave out of the generated module. */
+  exclude?: string[];
+  /**
+   * What to do with token types that have no React Native mapping (duration,
+   * cubic Bézier, transition, boolean, string, and link): fail the build
+   * (`'error'`, the default) or leave them out (`'skip'`).
+   */
+  unsupported?: 'error' | 'skip';
 }
 
 const format = 'react-native';
@@ -26,8 +41,18 @@ export default function reactNative(options: ReactNativeOptions = {}): Plugin {
     throw new Error('rootFontSize must be a positive finite number.');
   if (!Number.isFinite(gradientAngle))
     throw new Error('gradientAngle must be finite.');
+  const unsupported = options.unsupported ?? 'error';
+  if (unsupported !== 'error' && unsupported !== 'skip')
+    throw new Error("unsupported must be 'error' or 'skip'.");
   const conversionOptions = { rootFontSize, gradientAngle };
   const contexts = Object.entries(options.contexts ?? {});
+  const matcher = new CachedWildcardMatcher();
+  const included = options.include
+    ? matcher.tokenIDMatch(options.include)
+    : () => true;
+  const excluded = options.exclude
+    ? matcher.tokenIDMatch(options.exclude)
+    : () => false;
   return {
     name: 'terrazzo-react-native',
     transform({ tokens, resolver, setTransform, getTransforms }) {
@@ -60,6 +85,9 @@ export default function reactNative(options: ReactNativeOptions = {}): Plugin {
             `terrazzo-color-mix published no colors for ${resolver.getPermutationID(input)}.`,
           );
         for (const [id, token] of Object.entries(set)) {
+          if (!included(id) || excluded(id)) continue;
+          if (unsupported === 'skip' && !hasNativeMapping(token.$type))
+            continue;
           // Terrazzo stores transforms only for tokens in the default context.
           if (!Object.hasOwn(tokens, id))
             throw new Error(

@@ -8,7 +8,7 @@ mixes and publishes colors for participating output plugins.
 Every token keeps a valid color or color alias in `$value` as its fallback. The
 extension uses the [DTCG extension mechanism](https://www.designtokens.org/tr/2025.10/format/#extensions);
 the recipe itself is specific to this package. It works with unmodified Terrazzo
-and the ordinary `tz build` command. This package is unpublished.
+and the ordinary `tz build` command.
 
 Register the producer alongside an output plugin:
 

@@ -1,8 +1,8 @@
 # Workspace and token pipeline
 
 `packages/terrazzo-react-native` builds an ESM Terrazzo output plugin with
-TypeScript declarations. `packages/terrazzo-color-mix` owns an independent custom
-token type, validation schema, and color producer. `examples/expo` is a private workspace
+TypeScript declarations. `packages/terrazzo-color-mix` owns an independent color
+extension, validation schema, and color producer. `examples/expo` is a private workspace
 consumer that imports the package's public API in its Terrazzo configuration.
 Keeping the example in the workspace lets package and consumer changes be checked
 together without publishing prereleases.
@@ -82,8 +82,19 @@ publishes full-precision color transforms before the native consumer runs. The
 native plugin queries that format without importing or detecting the optional
 package. Terrazzo's original alias provenance identifies color references in
 composites; the adapter replaces those values without mutating parser-owned data.
-The [parser patch](../patches/README.md) registers custom-to-base type compatibility
-before alias validation. This is a project extension, not a new DTCG standard type.
+Recipes live in `$extensions["terrazzo-color-mix"]` on standard color tokens.
+The producer evaluates a token's own recipe before following its `$value` alias,
+which serves only as a fallback on that token. For ordinary aliases, it follows
+the immediate `aliasChain` entry so recipes on intermediate tokens are not lost.
+Recipe references and alias links share cycle detection and per-build caching.
+
+The producer reads the original hook `tokens` to retain extension metadata and
+alias provenance; Terrazzo 2.11.0's `resolver.apply({})` drops those fields. Neither
+plugin mutates the parsed source. Participating consumers use computed transforms
+for colors and composite color references; unrelated output plugins and builds
+without the producer use the valid `$value` fallbacks. Core parsing and fallback
+validation remain unchanged. No dependency patch or preprocessing step is used.
+The extension mechanism is DTCG-compatible; the recipe schema is package specific.
 
 ### Typography and borders
 

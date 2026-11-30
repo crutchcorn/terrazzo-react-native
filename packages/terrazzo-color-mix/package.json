@@ -1,7 +1,7 @@
 {
   "name": "terrazzo-color-mix",
   "version": "0.0.0",
-  "description": "Structured color-mix token type and Terrazzo plugin",
+  "description": "Structured color-mix extension and Terrazzo plugin for color tokens",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/crutchcorn/terrazzo-react-native.git",
@@ -30,7 +30,7 @@
     "prepack": "pnpm build"
   },
   "peerDependencies": {
-    "@terrazzo/parser": "2.11.0"
+    "@terrazzo/parser": "^2.11.0"
   },
   "dependencies": {
     "@terrazzo/token-tools": "2.11.0",

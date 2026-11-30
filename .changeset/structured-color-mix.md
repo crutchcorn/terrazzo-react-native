@@ -3,7 +3,8 @@
 'terrazzo-react-native': minor
 ---
 
-Add a standalone structured color-mix token package with weighted interpolation,
-OKLCH adjustments, references, schema, and types. React Native consumes its shared
-Terrazzo transforms in scalar colors and composite styles. A scoped parser patch
-enables custom color types in standard color fields without disabling validation.
+Add a standalone color-mix extension package with weighted interpolation, OKLCH
+adjustments, references, schema, and types. Recipes live in
+`$extensions["terrazzo-color-mix"]` on ordinary color tokens with valid `$value`
+fallbacks. React Native consumes shared Terrazzo transforms in scalar colors and
+composite styles. No parser patch or preparation command is required.

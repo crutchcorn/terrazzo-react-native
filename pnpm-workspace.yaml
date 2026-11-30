@@ -5,6 +5,3 @@ packages:
 allowBuilds:
   esbuild: true
   nx: true
-
-patchedDependencies:
-  '@terrazzo/parser@2.11.0': patches/@terrazzo__parser@2.11.0.patch

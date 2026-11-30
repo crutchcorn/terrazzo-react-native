@@ -11,9 +11,10 @@ shadows, gradients, and aliases in the default resolver context. Colors are
 converted to sRGB during generation; the app needs no color conversion library.
 
 The optional [`terrazzo-color-mix`](packages/terrazzo-color-mix/README.md) package
-adds structured `$type: "color-mix"` tokens for interpolation and OKLCH equations.
-The Expo example registers both plugins and uses the workspace's
-[parser compatibility patch](patches/README.md).
+adds structured mix recipes in `$extensions["terrazzo-color-mix"]` on normal
+color tokens for interpolation and OKLCH equations. The Expo example registers
+both plugins and runs with unmodified Terrazzo. Each mix keeps a valid `$value`
+fallback for tools that don't consume the extension.
 
 The [Expo example](examples/expo) demonstrates the complete path from
 `tokens.json` through Terrazzo to native styles:

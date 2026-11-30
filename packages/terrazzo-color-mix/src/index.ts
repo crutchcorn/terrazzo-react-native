@@ -2,6 +2,7 @@ import type {
   AliasValue,
   ColorValueNormalized,
   Plugin,
+  TokenNormalized,
   TokenNormalizedSet,
 } from '@terrazzo/parser';
 import { COLOR_SPACE, tokenToColor } from '@terrazzo/token-tools';
@@ -12,32 +13,27 @@ import {
   type UnclippedColor,
 } from './interpolate.js';
 import * as v from 'valibot';
-import { ColorMixValueSchema, type ColorAdjustment } from './schema.js';
+import {
+  COLOR_MIX_EXTENSION,
+  ColorMixValueSchema,
+  type ColorAdjustment,
+} from './schema.js';
 
 export {
+  COLOR_MIX_EXTENSION,
   ColorMixValueSchema,
   type ColorMixToken,
   type ColorMixValue,
 } from './schema.js';
 export const COLOR_MIX_FORMAT = 'terrazzo-color-mix';
 
-// Registered custom types cross Terrazzo's closed built-in TypeScript union here.
-interface RuntimeToken {
-  id: string;
-  $type: string;
-  $value: unknown;
-  aliasChain: string[] | undefined;
-  aliasOf: string | undefined;
-}
-type RuntimeTokens = Record<string, RuntimeToken>;
 type ColorResolver = (id: string) => ColorValueNormalized;
 
-function createColorResolver(sourceTokens: TokenNormalizedSet): ColorResolver {
-  const tokens: RuntimeTokens = sourceTokens;
+function createColorResolver(tokens: TokenNormalizedSet): ColorResolver {
   const cache = new Map<string, ColorValueNormalized>();
   const active = new Set<string>();
 
-  function referencedToken(reference: AliasValue): RuntimeToken {
+  function referencedToken(reference: AliasValue): TokenNormalized {
     const id = reference.slice(1, -1);
     const token = tokens[id];
     if (!token) throw new Error(`Unknown token reference: ${reference}`);
@@ -76,17 +72,19 @@ function createColorResolver(sourceTokens: TokenNormalizedSet): ColorResolver {
     }
     active.add(id);
     try {
+      if (token.$type !== 'color')
+        throw new Error(`{${id}} must reference a color token.`);
       const alias = token.aliasChain?.[0] ?? token.aliasOf;
+      const extensions = token.$extensions;
+      const hasRecipe =
+        extensions && Object.hasOwn(extensions, COLOR_MIX_EXTENSION);
       let value: ColorValueNormalized;
-      if (alias) {
-        value = resolveColor(alias);
-      } else if (token.$type === 'color') {
-        const colorToken = sourceTokens[id];
-        if (!colorToken || colorToken.$type !== 'color')
-          throw new Error(`Expected color token: ${id}`);
-        value = colorToken.$value;
-      } else if (token.$type === 'color-mix') {
-        const definition = v.parse(ColorMixValueSchema, token.$value);
+      // A token's own recipe takes precedence over its $value fallback alias.
+      if (hasRecipe) {
+        const definition = v.parse(
+          ColorMixValueSchema,
+          extensions[COLOR_MIX_EXTENSION],
+        );
         const colors = definition.colors.map((stop) => {
           const color =
             typeof stop.color === 'string'
@@ -145,7 +143,8 @@ function createColorResolver(sourceTokens: TokenNormalizedSet): ColorResolver {
           alpha: Math.min(1, Math.max(0, oklch.alpha ?? 1)),
         };
       } else {
-        throw new Error(`{${id}} must reference a color or color-mix token.`);
+        // Follow the immediate alias so intermediate tokens' recipes are retained.
+        value = alias ? resolveColor(alias) : token.$value;
       }
       cache.set(id, value);
       return value;
@@ -159,17 +158,15 @@ function createColorResolver(sourceTokens: TokenNormalizedSet): ColorResolver {
   return resolveColor;
 }
 
-/** Register the custom type and publish computed colors for output plugins. */
+/** Evaluate color extensions and publish computed colors for output plugins. */
 export default function colorMix(): Plugin {
   return {
     name: 'terrazzo-color-mix',
     enforce: 'pre',
-    tokenTypes: { 'color-mix': 'color' },
     transform({ tokens, setTransform }) {
       const resolveColor = createColorResolver(tokens);
       for (const [id, token] of Object.entries(tokens)) {
-        const type: string = token.$type;
-        if (type !== 'color' && type !== 'color-mix') continue;
+        if (token.$type !== 'color') continue;
         const color = resolveColor(id);
         const source = tokenToColor(color);
         const oklch = to(source, 'oklch');

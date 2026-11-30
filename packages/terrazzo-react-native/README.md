@@ -53,11 +53,12 @@ For structured color mixes and OKLCH equations, register
 plugins: [colorMix(), reactNative()];
 ```
 
-The optional producer owns the custom `$type: "color-mix"` schema and evaluation.
-This plugin reads its shared transforms and propagates computed colors through
-aliases, borders, shadows, and gradients. It has no runtime dependency on the
-producer; installation alone doesn't activate it. Mix references in color fields
-require the [Terrazzo parser patch](../../patches/README.md) used by this workspace.
+The optional producer evaluates `$extensions["terrazzo-color-mix"]` recipes on
+ordinary `$type: "color"` tokens. This plugin reads its shared transforms and
+propagates computed colors through aliases, borders, shadows, and gradients. It
+has no runtime dependency on the producer; installation alone doesn't activate
+it. Without the producer, tokens use their valid `$value` fallbacks. No parser
+patch or separate preparation command is required.
 
 | Token         | Generated value                                                       |
 | ------------- | --------------------------------------------------------------------- |

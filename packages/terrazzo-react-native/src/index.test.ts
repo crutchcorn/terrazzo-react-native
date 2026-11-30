@@ -51,25 +51,69 @@ test('consumes normalized mixes and chained OKLCH adjustments regardless of plug
   expect(tokens.alias).toBe('#63636340');
 });
 
-test('requires explicit producer registration for custom mix tokens', async () => {
-  const generation = generate({
+test('uses color fallbacks and aliases when the producer is not registered', async () => {
+  const tokens = await importTokens({
     mixed: mixToken({
       colors: [{ color: { colorSpace: 'srgb', components: [1, 1, 1] } }],
     }),
+    semantic: { $type: 'color', $value: '{mixed}' },
+    border: {
+      $type: 'border',
+      $value: {
+        color: '{semantic}',
+        width: { value: 1, unit: 'px' },
+        style: 'solid',
+      },
+    },
+    shadow: {
+      $type: 'shadow',
+      $value: {
+        color: '{semantic}',
+        offsetX: { value: 0, unit: 'px' },
+        offsetY: { value: 2, unit: 'px' },
+        blur: { value: 4, unit: 'px' },
+        spread: { value: 0, unit: 'px' },
+      },
+    },
+    gradient: {
+      $type: 'gradient',
+      $value: [
+        { color: '{semantic}', position: 0 },
+        { color: '{semantic}', position: 1 },
+      ],
+    },
   });
-  await expect(generation).rejects.toThrow('mixed: Token type "color-mix"');
+  expect(tokens.mixed).toBe('#ff00ffff');
+  expect(tokens.semantic).toBe('#ff00ffff');
+  expect(tokens.border).toEqual({
+    borderColor: '#ff00ffff',
+    borderWidth: 1,
+    borderStyle: 'solid',
+  });
+  expect(tokens.shadow).toEqual({ boxShadow: '0px 2px 4px 0px #ff00ffff' });
+  expect(tokens.gradient).toEqual({
+    backgroundImage: 'linear-gradient(180deg, #ff00ffff 0%, #ff00ffff 100%)',
+  });
 });
 
-test('uses custom mix references in borders, shadows, gradients, and their aliases', async () => {
+test('ignores unsupported recipe metadata when the producer is absent', async () => {
+  const tokens = await importTokens({ mixed: mixToken({ colors: [] }) });
+  expect(tokens.mixed).toBe('#ff00ffff');
+});
+
+test('uses extended color references in borders, shadows, gradients, and their aliases', async () => {
   const tokens = await importTokens(
     {
-      mixed: mixToken({
-        colorSpace: 'oklch',
-        colors: [
-          { color: '{white}', weight: 0.5 },
-          { color: '{black}', weight: 0.5 },
-        ],
-      }),
+      mixed: {
+        ...mixToken({
+          colorSpace: 'oklch',
+          colors: [
+            { color: '{white}', weight: 0.5 },
+            { color: '{black}', weight: 0.5 },
+          ],
+        }),
+        $value: '{black}',
+      },
       semantic: { $type: 'color', $value: '{mixed}' },
       white: {
         $type: 'color',
@@ -171,7 +215,11 @@ test('performs OKLCH adjustments before native gamut mapping', async () => {
 });
 
 function mixToken(value: ColorMixValue): ColorMixToken {
-  return { $type: 'color-mix', $value: value };
+  return {
+    $type: 'color',
+    $value: { colorSpace: 'srgb', components: [1, 0, 1] },
+    $extensions: { 'terrazzo-color-mix': value },
+  };
 }
 
 async function generate(

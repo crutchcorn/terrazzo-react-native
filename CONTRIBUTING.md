@@ -69,8 +69,8 @@ There is no publish workflow yet. Before adding one, configure and verify npm
 Trusted Publishing with GitHub OIDC, runner and npm CLI compatibility, package
 ownership, and repository/workflow trust bindings.
 
-pnpm automatically applies the [parser compatibility patch](patches/README.md).
-Read that ledger before upgrading Terrazzo. `terrazzo-color-mix` needs this
-registration capability for custom mix tokens used in standard color fields.
-The patch must be applied by any downstream consumer until equivalent support is
-available upstream; don't publish packages assuming it travels with them.
+Color-mix recipes use normal color tokens and work with unmodified Terrazzo.
+Keep tests running through the real parser and build hooks, covering computed
+colors and `$value` fallbacks when the producer is absent. See the
+[color pipeline](docs/workspace.md#color-conversion) for the shared plugin
+protocol.

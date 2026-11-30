@@ -1,4 +1,4 @@
-import type { AliasValue, ColorSpace } from '@terrazzo/parser';
+import type { AliasValue, ColorSpace, ColorToken } from '@terrazzo/parser';
 import { COLOR_SPACE } from '@terrazzo/token-tools';
 import * as v from 'valibot';
 
@@ -23,7 +23,9 @@ const adjustment = v.object({
   add: v.optional(numberOrReference),
 });
 
-/** Structured source format for the custom color-mix token type. */
+export const COLOR_MIX_EXTENSION = 'terrazzo-color-mix';
+
+/** Structured recipe stored on an ordinary color token's extensions. */
 export const ColorMixValueSchema = v.object({
   colorSpace: v.optional(colorSpace, 'oklch'),
   colors: v.pipe(
@@ -53,9 +55,8 @@ export const ColorMixValueSchema = v.object({
 export type ColorMixValue = v.InferInput<typeof ColorMixValueSchema>;
 export type ColorAdjustment = v.InferOutput<typeof adjustment>;
 
-export interface ColorMixToken {
-  $type: 'color-mix';
-  $value: ColorMixValue;
-  $description?: string;
-  $extensions?: Record<string, unknown>;
+export interface ColorMixToken extends ColorToken {
+  $extensions: Record<string, unknown> & {
+    [COLOR_MIX_EXTENSION]: ColorMixValue;
+  };
 }

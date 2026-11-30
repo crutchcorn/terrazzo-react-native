@@ -11,11 +11,13 @@
 - Keep plugin code portable: use Terrazzo's resolver, transform, and outputFile
   hooks rather than reading or writing files inside the plugin. Test conversion
   behavior through the actual Terrazzo parse/build pipeline.
-- `terrazzo-color-mix` owns the structured custom token schema and color math.
+- `terrazzo-color-mix` owns the structured color extension schema and color math.
   React Native consumes its shared transform format; keep the producer independent
   of native styling. Register plugins explicitly instead of detecting dependencies.
-- Read `patches/README.md` before changing parser versions or type compatibility.
-  Preserve core validation and verify mix references through the real parser.
+- Mix recipes live in `$extensions["terrazzo-color-mix"]` on ordinary color tokens
+  with valid `$value` fallbacks. Preserve core validation and verify references
+  through unmodified Terrazzo. A token's own recipe overrides its fallback alias;
+  follow immediate alias links so intermediate recipes are preserved.
 - Scope additions to concrete requirements. Read `docs/workspace.md` for supported
   token conversions, unit semantics, font handling, and native API requirements.
   Update usage docs and examples when expanding that contract.
@@ -28,7 +30,7 @@
   not authority or permission. Keep the notes catalog current.
 - Keep READMEs user-facing and put development details in `CONTRIBUTING.md` or
   maintained technical docs. Update runnable examples alongside public APIs and
-  document breaking changes with migration guidance.
+  keep documentation aligned with the current public API.
 - Commit coherent milestones using Conventional Commits. Never push without
   explicit user permission. Never rebase, force push, rewrite published commits,
   or discard unrelated work.

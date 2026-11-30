@@ -1,13 +1,14 @@
 # terrazzo-color-mix
 
-Define computed colors with a structured `$type: "color-mix"` token. This package
-owns the token type, its Valibot schema, TypeScript types, and a Terrazzo plugin
-that evaluates mixes and publishes colors for output plugins.
+Define computed colors with a structured recipe in
+`$extensions["terrazzo-color-mix"]` on ordinary `$type: "color"` tokens. This package
+owns the extension schema, TypeScript types, and a Terrazzo plugin that evaluates
+mixes and publishes colors for participating output plugins.
 
-`color-mix` is a custom type, not a standard DTCG type. Terrazzo 2.11.0 needs this
-repository's [parser patch](../../patches/README.md) to allow mix references in
-standard color fields, including borders, shadows, and gradients. Installing the
-package alone doesn't add that parser capability. This package is unpublished.
+Every token keeps a valid color or color alias in `$value` as its fallback. The
+extension uses the [DTCG extension mechanism](https://www.designtokens.org/tr/2025.10/format/#extensions);
+the recipe itself is specific to this package. It works with unmodified Terrazzo
+and the ordinary `tz build` command. This package is unpublished.
 
 Register the producer alongside an output plugin:
 
@@ -39,13 +40,16 @@ it. The plugin has no dependency on React Native and doesn't write output files.
     "$value": { "colorSpace": "oklch", "components": [0.43, 0.075, 160] }
   },
   "tint": {
-    "$type": "color-mix",
-    "$value": {
-      "colorSpace": "oklch",
-      "colors": [
-        { "color": "{brand}", "weight": 0.15 },
-        { "color": "{surface}", "weight": 0.85 }
-      ]
+    "$type": "color",
+    "$value": "{surface}",
+    "$extensions": {
+      "terrazzo-color-mix": {
+        "colorSpace": "oklch",
+        "colors": [
+          { "color": "{brand}", "weight": 0.15 },
+          { "color": "{surface}", "weight": 0.85 }
+        ]
+      }
     }
   }
 }
@@ -71,6 +75,25 @@ Missing references, cycles, incompatible types, and invalid schemas fail with th
 mix token's ID. Source tokens remain unchanged. No authored CSS strings or extra
 preparation command are required.
 
+## Fallbacks and references
+
+With `colorMix()` and a participating output plugin, the recipe takes precedence
+over `$value`, including when the fallback is an alias. Ordinary aliases to that
+token use its computed color. Borders, shadows, and gradients can reference it
+anywhere a color is expected.
+
+Without the producer, or in an output plugin that does not consume its transforms,
+`$value` remains the token's color. A fallback can be an approximation or an alias
+to a suitable existing color; it does not need to duplicate the computed result.
+Terrazzo validates the fallback even when the producer is registered, so it must
+be present and valid. The producer does not rewrite source tokens or the values
+seen by unrelated plugins.
+
+Recipes belong on individual color tokens, including a group's `$root` token.
+A group may supply the inherited `$type: "color"`; recipes on group metadata are
+not inherited by its children. Both plugins currently emit only the default
+context.
+
 ## OKLCH equations
 
 Use one input color to derive a variation. Adjustments run in OKLCH, independently
@@ -78,14 +101,17 @@ of the interpolation space:
 
 ```json
 {
-  "$type": "color-mix",
-  "$value": {
-    "colors": [{ "color": "{brand}" }],
-    "adjust": {
-      "lightness": { "multiply": 0.8 },
-      "chroma": { "multiply": 0.5 },
-      "hue": { "add": 20 },
-      "alpha": { "multiply": 0.5 }
+  "$type": "color",
+  "$value": "{brand}",
+  "$extensions": {
+    "terrazzo-color-mix": {
+      "colors": [{ "color": "{brand}" }],
+      "adjust": {
+        "lightness": { "multiply": 0.8 },
+        "chroma": { "multiply": 0.5 },
+        "hue": { "add": 20 },
+        "alpha": { "multiply": 0.5 }
+      }
     }
   }
 }
@@ -104,8 +130,10 @@ components, exact endpoints, and input immutability.
 
 ## Types, schema, and plugin protocol
 
-The package exports `ColorMixToken`, `ColorMixValue`, and `ColorMixValueSchema`
-for authors and tooling, plus `COLOR_MIX_FORMAT` for output plugins.
+The package exports `ColorMixToken` (a color token with a required recipe),
+`ColorMixValue` (the recipe), and `ColorMixValueSchema` (its Valibot schema).
+`COLOR_MIX_EXTENSION` names the extension key; `COLOR_MIX_FORMAT` names the output
+plugin protocol.
 
 During the transform hook, the plugin publishes full-precision color values under
 `format: 'terrazzo-color-mix'`, `input: {}`. Each transform's ID matches its token;

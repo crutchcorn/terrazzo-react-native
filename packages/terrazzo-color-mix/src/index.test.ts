@@ -52,40 +52,11 @@ test('preserves out-of-gamut coordinates when interpolating in sRGB', async () =
   expect(srgb.coords[2]).toBeLessThan(0);
 });
 
-test('requires registered type compatibility for mixes used in color fields', async () => {
-  const producer = colorMix();
-  producer.tokenTypes = {};
-  const generation = generate(
-    {
-      mixed: mixToken({
-        colors: [{ color: { colorSpace: 'srgb', components: [1, 0, 0] } }],
-      }),
-      border: {
-        $type: 'border',
-        $value: {
-          color: '{mixed}',
-          width: { value: 1, unit: 'px' },
-          style: 'solid',
-        },
-      },
-    },
-    [producer],
-  );
-  await expect(generation).rejects.toThrow(
-    'Cannot alias to $type "color-mix" from $type "color"',
-  );
-});
-
-test('keeps incompatible built-in aliases invalid even if a plugin attempts to widen them', async () => {
-  const producer = colorMix();
-  producer.tokenTypes = { ...producer.tokenTypes, dimension: 'color' };
-  const generation = generate(
-    {
-      space: { $type: 'dimension', $value: { value: 16, unit: 'px' } },
-      invalid: { $type: 'color', $value: '{space}' },
-    },
-    [producer],
-  );
+test('keeps incompatible built-in aliases invalid', async () => {
+  const generation = generate({
+    space: { $type: 'dimension', $value: { value: 16, unit: 'px' } },
+    invalid: { $type: 'color', $value: '{space}' },
+  });
   await expect(generation).rejects.toThrow(
     'Cannot alias to $type "dimension" from $type "color"',
   );
@@ -126,6 +97,32 @@ test('resolves forward mix references, aliases, and number operands', async () =
   expect(colors.lighter?.components[0]).toBeCloseTo(0.5, 6);
 });
 
+test('prioritizes own recipes over fallback aliases and preserves intermediate recipes', async () => {
+  const colors = await generate({
+    final: { $type: 'color', $value: '{semantic}' },
+    semantic: { $type: 'color', $value: '{derived}' },
+    derived: {
+      $type: 'color',
+      $value: '{base}',
+      $extensions: {
+        'other-tool': { preserved: true },
+        'terrazzo-color-mix': {
+          colors: [{ color: '{base}' }],
+          adjust: { lightness: { multiply: 0.5 } },
+        },
+      },
+    },
+    base: {
+      $type: 'color',
+      $value: { colorSpace: 'oklch', components: [0.8, 0, 160] },
+    },
+  });
+  expect(colors.derived?.components[0]).toBeCloseTo(0.4, 6);
+  expect(colors.semantic).toEqual(colors.derived);
+  expect(colors.final).toEqual(colors.derived);
+  expect(colors.base?.components[0]).toBeCloseTo(0.8, 6);
+});
+
 test('normalizes relative weights and mixes alpha', async () => {
   const colors = await generate({
     mixed: mixToken({
@@ -142,19 +139,27 @@ test('normalizes relative weights and mixes alpha', async () => {
   expect(colors.mixed?.alpha).toBe(0.5);
 });
 
-test('supports inherited mix types and group root references', async () => {
+test('supports inherited color types and group root recipes', async () => {
   const colors = await generate({
     base: {
       $type: 'color',
       $value: { colorSpace: 'oklch', components: [0.5, 0, 160] },
     },
     palette: {
-      $type: 'color-mix',
-      $root: { $value: { colors: [{ color: '{base}' }] } },
+      $type: 'color',
+      $root: {
+        $value: '{base}',
+        $extensions: {
+          'terrazzo-color-mix': { colors: [{ color: '{base}' }] },
+        },
+      },
       derived: {
-        $value: {
-          colors: [{ color: '{palette}' }],
-          adjust: { lightness: { multiply: 0.8 } },
+        $value: '{palette}',
+        $extensions: {
+          'terrazzo-color-mix': {
+            colors: [{ color: '{palette}' }],
+            adjust: { lightness: { multiply: 0.8 } },
+          },
         },
       },
     },
@@ -181,6 +186,16 @@ test('rejects cycles between normalized mixes', async () => {
   );
 });
 
+test('detects cycles crossing recipes and ordinary aliases', async () => {
+  const generation = generate({
+    first: mixToken({ colors: [{ color: '{semantic}' }] }),
+    semantic: { $type: 'color', $value: '{first}' },
+  });
+  await expect(generation).rejects.toThrow(
+    'Circular color-mix reference: first -> semantic -> first',
+  );
+});
+
 test('rejects zero and negative weight totals', async () => {
   const zero = generate({
     mixed: mixToken({
@@ -200,9 +215,9 @@ test('rejects zero and negative weight totals', async () => {
   await expect(negative).rejects.toThrow('non-negative');
 });
 
-test('validates custom token shape without disabling core validation', async () => {
+test('validates extension recipes without disabling core color validation', async () => {
   const invalidMix = generate({
-    mixed: { $type: 'color-mix', $value: { colors: [] } },
+    mixed: mixToken({ colors: [] }),
   });
   await expect(invalidMix).rejects.toThrow('mixed:');
   const invalidColor = generate({
@@ -216,18 +231,36 @@ test('validates custom token shape without disabling core validation', async () 
   );
 });
 
+test('rejects invalid fallback colors even when a recipe is valid', async () => {
+  const generation = generate({
+    mixed: {
+      ...mixToken({
+        colors: [{ color: { colorSpace: 'srgb', components: [1, 1, 1] } }],
+      }),
+      $value: { colorSpace: 'srgb', components: [2, 0, 0] },
+    },
+  });
+  await expect(generation).rejects.toThrow(
+    'Invalid range for color space srgb',
+  );
+});
+
 test('rejects references to non-color inputs', async () => {
   const generation = generate({
     space: { $type: 'dimension', $value: { value: 16, unit: 'px' } },
     derived: mixToken({ colors: [{ color: '{space}' }] }),
   });
   await expect(generation).rejects.toThrow(
-    '{space} must reference a color or color-mix token.',
+    '{space} must reference a color token.',
   );
 });
 
 function mixToken(value: ColorMixValue): ColorMixToken {
-  return { $type: 'color-mix', $value: value };
+  return {
+    $type: 'color',
+    $value: { colorSpace: 'srgb', components: [1, 0, 1] },
+    $extensions: { 'terrazzo-color-mix': value },
+  };
 }
 
 async function generate(
@@ -254,12 +287,16 @@ async function generate(
   const config = defineConfig({ plugins: [consumer, ...plugins] }, { cwd });
   const src = JSON.stringify(source);
   const parsed = await parse({ src, filename }, { config });
-  const originalValues = Object.values(parsed.tokens).map(
-    (token) => token.$value,
-  );
+  const originalValues = Object.values(parsed.tokens).map((token) => ({
+    value: token.$value,
+    extensions: token.$extensions,
+  }));
   const before = JSON.stringify(originalValues);
   const result = await build(parsed.tokens, { ...parsed, config });
-  const after = Object.values(parsed.tokens).map((token) => token.$value);
+  const after = Object.values(parsed.tokens).map((token) => ({
+    value: token.$value,
+    extensions: token.$extensions,
+  }));
   expect(JSON.stringify(after)).toBe(before);
   const file = result.outputFiles.find(
     (file) => file.filename === 'colors.json',

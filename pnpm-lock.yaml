@@ -233,6 +233,12 @@ importers:
 
   packages/terrazzo-color-mix:
     dependencies:
+      '@humanwhocodes/momoa':
+        specifier: 3.3.13
+        version: 3.3.13
+      '@terrazzo/json-schema-tools':
+        specifier: 0.3.0
+        version: 0.3.0(@humanwhocodes/momoa@3.3.13)(yaml-to-momoa@0.1.0)
       '@terrazzo/token-tools':
         specifier: 2.11.0
         version: 2.11.0

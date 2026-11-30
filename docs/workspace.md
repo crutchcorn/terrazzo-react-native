@@ -96,6 +96,12 @@ without the producer use the valid `$value` fallbacks. Core parsing and fallback
 validation remain unchanged. No dependency patch or preprocessing step is used.
 The extension mechanism is DTCG-compatible; the recipe schema is package specific.
 
+`colorMixLintRules()` enables recipe validation and extends the configured
+Terrazzo color policies to inline recipe colors and computed results. Both lint
+and transformation use the same recipe resolver. The lint adapter reuses rules
+from the public plugin API without changing parsed tokens or core rules; see
+[color-mix linting](color-mix-linting.md) for its settings and contrast behavior.
+
 ### Typography and borders
 
 Typography's font family, size, weight, letter spacing, and line height map to

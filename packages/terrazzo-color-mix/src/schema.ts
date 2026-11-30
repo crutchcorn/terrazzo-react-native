@@ -13,7 +13,7 @@ const colorSpace = v.custom<ColorSpace>(
   'Expected a supported color space.',
 );
 const channel = v.nullable(finiteNumber);
-const color = v.object({
+const color = v.looseObject({
   colorSpace,
   components: v.tuple([channel, channel, channel]),
   alpha: v.optional(v.pipe(finiteNumber, v.minValue(0), v.maxValue(1)), 1),

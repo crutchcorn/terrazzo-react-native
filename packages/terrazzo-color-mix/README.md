@@ -14,12 +14,13 @@ Register the producer alongside an output plugin:
 
 ```ts
 import { defineConfig } from '@terrazzo/cli';
-import colorMix from 'terrazzo-color-mix';
+import colorMix, { colorMixLintRules } from 'terrazzo-color-mix';
 import reactNative from 'terrazzo-react-native';
 
 export default defineConfig({
   tokens: ['./tokens.json'],
   plugins: [colorMix(), reactNative()],
+  lint: { rules: colorMixLintRules() },
 });
 ```
 
@@ -127,6 +128,51 @@ Color.js supplies color-space conversion. A small interpolation helper preserves
 unclipped coordinates because Color.js 0.7.1's convenience mixer gamut-maps its
 inputs in bounded spaces. Tests cover wide-gamut inputs, hue arcs, alpha, missing
 components, exact endpoints, and input immutability.
+
+## Linting
+
+Use `colorMixLintRules()` for recipe validation and Terrazzo's recommended rules.
+Pass your existing rule settings to apply color policies to recipes as well:
+
+```ts
+lint: {
+  rules: colorMixLintRules({
+    'core/max-gamut': ['error', { gamut: 'srgb' }],
+    'a11y/min-contrast': [
+      'error',
+      { pairs: [{ foreground: 'brand', background: 'tint' }] },
+    ],
+  }),
+}
+```
+
+The plugin registers these rules through Terrazzo's normal lint API:
+
+| Recipe rule              | Checks                                                                           | Inherits settings from           |
+| ------------------------ | -------------------------------------------------------------------------------- | -------------------------------- |
+| `color-mix/valid-recipe` | Recipe shape, alpha, weights, operands, references, and cycles                   | Enabled as `error` by the helper |
+| `color-mix/valid-color`  | Inline input color declarations, including channel ranges and unknown properties | `core/valid-color`               |
+| `color-mix/colorspace`   | Inline declarations and the interpolation space (default `oklch`)                | `core/colorspace`                |
+| `color-mix/max-gamut`    | Inline inputs and the computed result before output gamut mapping                | `core/max-gamut`                 |
+| `color-mix/min-contrast` | Configured pairs using computed colors and their aliases                         | `a11y/min-contrast`              |
+
+The four color policy rules reuse Terrazzo's own implementations. The helper
+copies their severities and options, including supported `ignore` globs, to the
+recipe rules. Globs match the owning token's original ID. Explicit `color-mix/*`
+settings override inherited ones. Rules can use `error`, `warn`, or `off` and
+Terrazzo's `[severity, options]` syntax. Without the helper, opt into these rules
+explicitly in `lint.rules`.
+
+Fallback color validation stays enabled. The helper routes contrast exclusively
+to `color-mix/min-contrast` and disables the fallback-only `a11y/min-contrast`
+check, so a valid computed pair cannot fail because its fallback differs. Other
+rules, such as naming and descriptions, continue to check the original tokens.
+
+Lint runs with `tz lint` and normal builds. Schema and reference errors are
+reported before transformation, with token IDs and source locations. Disabling
+or downgrading recipe lint does not make invalid recipes buildable: generation
+still requires valid recipes. Modes other than the default context are not
+currently evaluated. See [how recipe linting works](../../docs/color-mix-linting.md).
 
 ## Types, schema, and plugin protocol
 

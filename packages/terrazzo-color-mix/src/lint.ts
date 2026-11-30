@@ -13,7 +13,7 @@ import type {
 import { COLOR_SPACE, tokenToColor } from '@terrazzo/token-tools';
 import { to } from 'colorjs.io/fn';
 import * as v from 'valibot';
-import { createColorResolver } from './resolve.js';
+import { createColorResolver, resolveInlineColor } from './resolve.js';
 import { COLOR_MIX_EXTENSION, ColorMixValueSchema } from './schema.js';
 
 type RuleOptions = Record<string, unknown>;
@@ -148,7 +148,12 @@ function recipeColors(
       const entry =
         colors?.type === 'Array' ? colors.elements[index]?.value : undefined;
       const colorNode = member(entry, 'color') ?? node;
-      const value = { ...stop.color, alpha: stop.color.alpha ?? 1 };
+      let value: ColorValueNormalized;
+      try {
+        value = resolveInlineColor(tokens, stop.color);
+      } catch {
+        continue; // Unresolvable number references belong to valid-recipe.
+      }
       const input = lintColor({ owner: token, value, node: colorNode });
       // Preserve the owner's ID for ignore globs; only the map key is synthetic.
       result[`${token.id}/input/${index}`] = input;

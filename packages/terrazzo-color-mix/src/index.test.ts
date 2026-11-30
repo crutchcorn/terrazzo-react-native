@@ -97,6 +97,63 @@ test('resolves forward mix references, aliases, and number operands', async () =
   expect(colors.lighter?.components[0]).toBeCloseTo(0.5, 6);
 });
 
+test('builds inline colors from number token references', async () => {
+  const colors = await generate({
+    lightness: { $type: 'number', $value: 0.47 },
+    chroma: { $type: 'number', $value: 0.098 },
+    hue: { $type: 'number', $value: 250 },
+    ratio: { $type: 'number', $value: 0.25 },
+    opacity: { $type: 'number', $value: 0.3 },
+    ramp: mixToken({
+      colors: [
+        {
+          color: {
+            colorSpace: 'oklch',
+            components: ['{lightness}', '{chroma}', '{hue}'],
+            alpha: '{opacity}',
+          },
+        },
+      ],
+    }),
+    muted: mixToken({
+      colors: [
+        {
+          color: {
+            colorSpace: 'oklch',
+            components: ['{lightness}', '{chroma}', '{hue}'],
+          },
+        },
+      ],
+      adjust: { chroma: { multiply: '{ratio}' } },
+    }),
+  });
+  expect(colors.ramp?.components[0]).toBeCloseTo(0.47, 12);
+  expect(colors.ramp?.components[1]).toBeCloseTo(0.098, 12);
+  expect(colors.ramp?.components[2]).toBeCloseTo(250, 12);
+  expect(colors.ramp?.alpha).toBeCloseTo(0.3, 12);
+  expect(colors.muted?.components[1]).toBeCloseTo(0.0245, 12);
+  expect(colors.muted?.alpha).toBe(1);
+});
+
+test('rejects referenced inline alpha outside the unit range', async () => {
+  await expect(
+    generate({
+      opacity: { $type: 'number', $value: 1.5 },
+      mixed: mixToken({
+        colors: [
+          {
+            color: {
+              colorSpace: 'oklch',
+              components: [0.5, 0, 0],
+              alpha: '{opacity}',
+            },
+          },
+        ],
+      }),
+    }),
+  ).rejects.toThrow('mixed: Color alpha must be between 0 and 1');
+});
+
 test('prioritizes own recipes over fallback aliases and preserves intermediate recipes', async () => {
   const colors = await generate({
     final: { $type: 'color', $value: '{semantic}' },

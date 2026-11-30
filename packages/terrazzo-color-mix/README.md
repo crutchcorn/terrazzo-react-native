@@ -109,6 +109,7 @@ alias handling require a separate context-aware integration. Use the
 | `colorSpace` | Interpolation space; defaults to `oklch`. Accepts Terrazzo's color spaces. |
 | `colors`     | One or two entries, each with `color` and optional `weight`.               |
 | `color`      | A whole `{token.reference}` to a color or mix, or an inline color object.  |
+|              | Inline `components` and `alpha` accept number-token references.            |
 | `weight`     | Finite nonnegative number or number-token reference; defaults to 1.        |
 | `hue`        | `shorter` (default), `longer`, `increasing`, `decreasing`, or `raw`.       |
 | `adjust`     | Optional OKLCH channel adjustments after interpolation.                    |
@@ -123,6 +124,40 @@ References can point forward, through ordinary aliases, or to other mix tokens.
 Missing references, cycles, incompatible types, and invalid schemas fail with the
 mix token's ID. Source tokens remain unchanged. No authored CSS strings or extra
 preparation command are required.
+
+## Colors built from scales
+
+An inline color's `components` and `alpha` can reference number tokens, so a
+palette can be generated from shared scales instead of repeating literal values.
+Each reference must be a finite number token; alpha must resolve to 0–1.
+
+```json
+{
+  "lightness": { "$type": "number", "40": { "$value": 0.47 } },
+  "chroma": { "$type": "number", "40": { "$value": 0.098 } },
+  "hue": { "$type": "number", "brand": { "$value": 250 } },
+  "brand-40": {
+    "$type": "color",
+    "$value": { "colorSpace": "oklch", "components": [0.47, 0.098, 250] },
+    "$extensions": {
+      "terrazzo-color-mix": {
+        "colors": [
+          {
+            "color": {
+              "colorSpace": "oklch",
+              "components": ["{lightness.40}", "{chroma.40}", "{hue.brand}"]
+            }
+          }
+        ]
+      }
+    }
+  }
+}
+```
+
+Combine this with `adjust` for derived scales; for example, a muted ramp can add
+`"adjust": { "chroma": { "multiply": "{chroma.ratio}" } }` to the same input.
+Recipe lint rules check the resolved values.
 
 ## Fallbacks and references
 

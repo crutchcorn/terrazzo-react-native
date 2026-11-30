@@ -16,31 +16,60 @@ import {
   COLOR_MIX_EXTENSION,
   ColorMixValueSchema,
   type ColorAdjustment,
+  type ColorMixInput,
 } from './schema.js';
 
 type ColorResolver = (id: string) => ColorValueNormalized;
+
+function referencedToken(
+  tokens: TokenNormalizedSet,
+  reference: AliasValue,
+): TokenNormalized {
+  const id = reference.slice(1, -1);
+  const token = tokens[id];
+  if (!token) throw new Error(`Unknown token reference: ${reference}`);
+  return token;
+}
+
+function resolveNumber(
+  tokens: TokenNormalizedSet,
+  value: number | AliasValue,
+): number {
+  if (typeof value === 'number') return value;
+  const token = referencedToken(tokens, value);
+  if (
+    token.$type !== 'number' ||
+    typeof token.$value !== 'number' ||
+    !Number.isFinite(token.$value)
+  )
+    throw new Error(`${value} must reference a finite number token.`);
+  return token.$value;
+}
+
+/** Replace an inline input's number references with their values. */
+export function resolveInlineColor(
+  tokens: TokenNormalizedSet,
+  color: ColorMixInput,
+): ColorValueNormalized {
+  const [first, second, third] = color.components.map((channel) =>
+    channel === null ? null : resolveNumber(tokens, channel),
+  );
+  const alpha = resolveNumber(tokens, color.alpha);
+  if (alpha < 0 || alpha > 1)
+    throw new Error(`Color alpha must be between 0 and 1; received ${alpha}.`);
+  return {
+    ...color,
+    components: [first ?? null, second ?? null, third ?? null],
+    alpha,
+  };
+}
 
 export function createColorResolver(tokens: TokenNormalizedSet): ColorResolver {
   const cache = new Map<string, ColorValueNormalized>();
   const active = new Set<string>();
 
-  function referencedToken(reference: AliasValue): TokenNormalized {
-    const id = reference.slice(1, -1);
-    const token = tokens[id];
-    if (!token) throw new Error(`Unknown token reference: ${reference}`);
-    return token;
-  }
-
   function number(value: number | AliasValue): number {
-    if (typeof value === 'number') return value;
-    const token = referencedToken(value);
-    if (
-      token.$type !== 'number' ||
-      typeof token.$value !== 'number' ||
-      !Number.isFinite(token.$value)
-    )
-      throw new Error(`${value} must reference a finite number token.`);
-    return token.$value;
+    return resolveNumber(tokens, value);
   }
 
   function adjust(value: number | null, operation: ColorAdjustment): number {
@@ -79,8 +108,8 @@ export function createColorResolver(tokens: TokenNormalizedSet): ColorResolver {
         const colors = definition.colors.map((stop) => {
           const color =
             typeof stop.color === 'string'
-              ? resolveColor(referencedToken(stop.color).id)
-              : stop.color;
+              ? resolveColor(referencedToken(tokens, stop.color).id)
+              : resolveInlineColor(tokens, stop.color);
           const weight = number(stop.weight);
           if (weight < 0)
             throw new Error('Color weights must be non-negative.');

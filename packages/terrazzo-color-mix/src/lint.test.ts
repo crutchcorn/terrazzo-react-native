@@ -211,6 +211,37 @@ test('validates recipe alpha before converting colors', async () => {
   ).rejects.toThrow('brand: colors.0.color.alpha:');
 });
 
+test('core valid-color checks inline colors after resolving number references', async () => {
+  await expect(
+    lint({
+      red: { $type: 'number', $value: 2 },
+      brand: mix({
+        colors: [
+          { color: { colorSpace: 'srgb', components: ['{red}', 0, 0] } },
+        ],
+      }),
+    }),
+  ).rejects.toThrow('Invalid range for color space srgb');
+});
+
+test('reports inline channel references to non-number tokens', async () => {
+  await expect(
+    lint({
+      brand: mix({
+        colors: [
+          {
+            color: {
+              colorSpace: 'oklch',
+              components: ['{other}', 0, 0],
+            },
+          },
+        ],
+      }),
+      other: { $type: 'color', $value: black },
+    }),
+  ).rejects.toThrow('{other} must reference a finite number token');
+});
+
 test('supports explicit warning severity for recipe color validation', async () => {
   const result = await lint(
     {

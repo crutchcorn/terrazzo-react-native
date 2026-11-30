@@ -1,6 +1,6 @@
 {
   "name": "terrazzo-color-mix",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "MIT",
   "description": "Structured color-mix extension and Terrazzo plugin for color tokens",
   "repository": {

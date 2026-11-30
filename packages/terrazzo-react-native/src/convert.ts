@@ -9,16 +9,15 @@ import type {
 import { tokenToColor } from '@terrazzo/token-tools';
 import { serialize, to } from 'colorjs.io/fn';
 
-export interface ReactNativeOptions {
+export interface ConversionOptions {
   /** Logical units per rem. Defaults to 16. */
-  rootFontSize?: number;
+  rootFontSize: number;
   /** Direction of gradient tokens in degrees. Defaults to 180 (top to bottom). */
-  gradientAngle?: number;
+  gradientAngle: number;
 }
 
 type NativeStyle = Record<string, string | number | string[]>;
 type NativeValue = string | number | NativeStyle;
-type ConversionOptions = Required<ReactNativeOptions>;
 
 const fontVariants = new Set([
   'small-caps',

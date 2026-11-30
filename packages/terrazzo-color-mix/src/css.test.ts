@@ -32,8 +32,8 @@ async function generate(
   source: TokenSource,
   options: CSSPluginOptions = {},
   plugins: Plugin[] = [colorMix()],
+  filename = new URL('https://example.com/tokens.json'),
 ): Promise<string> {
-  const filename = new URL('https://example.com/tokens.json');
   const config = defineConfig(
     {
       plugins: [css({ transform: colorMixCSS, ...options }), ...plugins],
@@ -281,23 +281,57 @@ test('reports invalid recipe references through the CSS transform', async () => 
   ).rejects.toThrow('mixed: Unknown token reference: {missing}');
 });
 
-test('rejects CSS permutations rather than silently emitting fallbacks without metadata', async () => {
-  await expect(
-    generate(
+test('evaluates recipes separately in each resolver permutation', async () => {
+  const resolver = {
+    version: '2025.10',
+    resolutionOrder: [
       {
-        mixed: mix({
-          colors: [
-            { color: { colorSpace: 'oklch', components: [0.5, 0, 160] } },
-          ],
-        }),
-      },
-      {
-        permutations: [
-          { input: {}, prepare: (contents) => `:root {${contents}}` },
+        type: 'set',
+        name: 'base',
+        sources: [
+          {
+            ink: {
+              $type: 'color',
+              $value: { colorSpace: 'oklch', components: [0.2, 0, 0] },
+            },
+            paper: {
+              $type: 'color',
+              $value: { colorSpace: 'oklch', components: [0.9, 0, 0] },
+            },
+            tint: mix({
+              colors: [{ color: '{foreground}' }],
+              adjust: { alpha: { multiply: 0.5 } },
+            }),
+          },
         ],
       },
-    ),
-  ).rejects.toThrow('supports only the default context');
+      {
+        type: 'modifier',
+        name: 'theme',
+        default: 'light',
+        contexts: {
+          light: [{ foreground: { $type: 'color', $value: '{ink}' } }],
+          dark: [{ foreground: { $type: 'color', $value: '{paper}' } }],
+        },
+      },
+    ],
+  };
+  const contents = await generate(
+    resolver,
+    {
+      permutations: [
+        { input: { theme: 'light' }, prepare: (css) => `:root {\n${css}\n}` },
+        { input: { theme: 'dark' }, prepare: (css) => `.dark {\n${css}\n}` },
+      ],
+    },
+    [colorMix()],
+    new URL('https://example.com/tokens.resolver.json'),
+  );
+  const [light, dark] = declarations(contents, '--tint').map(parseColor);
+  expect(light?.components[0]).toBeCloseTo(0.2, 6);
+  expect(dark?.components[0]).toBeCloseTo(0.9, 6);
+  expect(light?.alpha).toBe(0.5);
+  expect(dark?.alpha).toBe(0.5);
 });
 
 test('rejects alternate legacy modes instead of using the default mix for every mode', async () => {
@@ -312,5 +346,5 @@ test('rejects alternate legacy modes instead of using the default mix for every 
       },
       mixed: mix({ colors: [{ color: '{base}' }] }),
     }),
-  ).rejects.toThrow('supports only the default context');
+  ).rejects.toThrow('does not support alternate legacy modes');
 });

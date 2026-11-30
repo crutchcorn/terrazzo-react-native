@@ -226,8 +226,8 @@ async function generate(
   source: TokenSource,
   options: ReactNativeOptions = {},
   plugins: Plugin[] = [],
+  filename = new URL('https://example.com/tokens.json'),
 ): Promise<string> {
-  const filename = new URL('https://example.com/tokens.json');
   const cwd = new URL('./', filename);
   const config = defineConfig(
     { plugins: [reactNative(options), ...plugins] },
@@ -245,19 +245,48 @@ async function generate(
 
 type GeneratedTokens = Record<string, unknown>;
 
+interface GeneratedModule {
+  tokens: GeneratedTokens;
+  contexts?: Record<string, GeneratedTokens>;
+}
+
+async function importModule(contents: string): Promise<GeneratedModule> {
+  const compiled = ts.transpileModule(contents, {
+    compilerOptions: { module: ts.ModuleKind.ESNext },
+  });
+  const moduleURL = `data:text/javascript,${encodeURIComponent(compiled.outputText)}`;
+  return import(/* @vite-ignore */ moduleURL);
+}
+
 async function importTokens(
   source: TokenSource,
   options: ReactNativeOptions = {},
   plugins: Plugin[] = [],
 ): Promise<GeneratedTokens> {
-  const contents = await generate(source, options, plugins);
-  const compiled = ts.transpileModule(contents, {
-    compilerOptions: { module: ts.ModuleKind.ESNext },
-  });
-  const moduleURL = `data:text/javascript,${encodeURIComponent(compiled.outputText)}`;
-  const generated = await import(/* @vite-ignore */ moduleURL);
+  const generated = await importModule(
+    await generate(source, options, plugins),
+  );
   return generated.tokens;
 }
+
+const resolverFile = new URL('https://example.com/tokens.resolver.json');
+
+function themed(light: TokenSource, dark: TokenSource, base: TokenSource) {
+  return {
+    version: '2025.10',
+    resolutionOrder: [
+      { type: 'set', name: 'base', sources: [base] },
+      {
+        type: 'modifier',
+        name: 'theme',
+        default: 'light',
+        contexts: { light: [light], dark: [dark] },
+      },
+    ],
+  };
+}
+
+const themes = { light: { theme: 'light' }, dark: { theme: 'dark' } };
 
 test('generates an importable module of native values through the real Terrazzo pipeline', async () => {
   const tokens = await importTokens({
@@ -541,4 +570,90 @@ test('rejects unsupported token types with a token ID in the error', async () =>
     },
   });
   await expect(generation).rejects.toThrow('duration: Token type "duration"');
+});
+
+test('generates the tokens that differ between resolver contexts', async () => {
+  const source = themed(
+    {
+      'color.foreground': { $type: 'color', $value: '{color.ink}' },
+      'space.page': { $type: 'dimension', $value: { value: 16, unit: 'px' } },
+    },
+    {
+      'color.foreground': { $type: 'color', $value: '{color.paper}' },
+      'space.page': { $type: 'dimension', $value: { value: 16, unit: 'px' } },
+    },
+    {
+      color: {
+        $type: 'color',
+        ink: { $value: { colorSpace: 'srgb', components: [0, 0, 0] } },
+        paper: { $value: { colorSpace: 'srgb', components: [1, 1, 1] } },
+        tint: mixToken({
+          colors: [{ color: '{color.foreground}' }],
+          adjust: { alpha: { multiply: 0.5 } },
+        }),
+      },
+    },
+  );
+  const contents = await generate(
+    source,
+    { contexts: themes },
+    [colorMix()],
+    resolverFile,
+  );
+  const { tokens, contexts } = await importModule(contents);
+  expect(tokens['color.foreground']).toBe('#000000ff');
+  expect(tokens['color.tint']).toBe('#00000080');
+  expect(contexts).toEqual({
+    light: { 'color.foreground': '#000000ff', 'color.tint': '#00000080' },
+    dark: { 'color.foreground': '#ffffffff', 'color.tint': '#ffffff80' },
+  });
+});
+
+test('omits contexts from the module unless they are configured', async () => {
+  const contents = await generate(
+    themed(
+      {
+        ink: {
+          $type: 'color',
+          $value: { colorSpace: 'srgb', components: [0, 0, 0] },
+        },
+      },
+      {
+        ink: {
+          $type: 'color',
+          $value: { colorSpace: 'srgb', components: [1, 1, 1] },
+        },
+      },
+      {},
+    ),
+    {},
+    [],
+    resolverFile,
+  );
+  const generated = await importModule(contents);
+  expect(generated.tokens).toEqual({ ink: '#000000ff' });
+  expect(generated.contexts).toBeUndefined();
+});
+
+test('rejects invalid context inputs with the context name', async () => {
+  const generation = generate(
+    themed({}, {}, {}),
+    { contexts: { dim: { theme: 'dim' } } },
+    [],
+    resolverFile,
+  );
+  await expect(generation).rejects.toThrow('Context "dim":');
+});
+
+test('rejects tokens that only some contexts define', async () => {
+  const red = { colorSpace: 'srgb', components: [1, 0, 0] };
+  const accent = { accent: { $type: 'color', $value: red } };
+  await expect(
+    generate(themed({}, accent, {}), { contexts: themes }, [], resolverFile),
+  ).rejects.toThrow(
+    'accent is defined in context "dark" but not in the default context.',
+  );
+  await expect(
+    generate(themed(accent, {}, {}), { contexts: themes }, [], resolverFile),
+  ).rejects.toThrow('accent is not defined in context "dark".');
 });

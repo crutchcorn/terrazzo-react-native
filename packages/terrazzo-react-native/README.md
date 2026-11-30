@@ -92,6 +92,32 @@ Custom dash patterns, unsupported border styles, and typography properties with
 no native mapping fail with the token ID in the error. Duration, cubic Bézier,
 transition, boolean, string, and link tokens have no direct style mapping and
 also fail; exclude irrelevant tokens with Terrazzo's `ignore.tokens` configuration.
-Only the default resolver context is emitted. See the
+See the
 [conversion contract](../../docs/workspace.md#conversion-contract) for color,
 typography, and platform details.
+
+## Themes and other resolver contexts
+
+With a [DTCG resolver](https://www.designtokens.org/tr/2025.10/resolver/), name
+the contexts to generate. `tokens` keeps the default context, and `contexts`
+holds the tokens whose value differs in any named context, with the same keys in
+each:
+
+```ts
+reactNative({
+  contexts: { light: { theme: 'light' }, dark: { theme: 'dark' } },
+});
+```
+
+```tsx
+import { useColorScheme } from 'react-native';
+import { contexts, tokens } from './src/generated/tokens';
+
+const theme = contexts[useColorScheme() === 'dark' ? 'dark' : 'light'];
+// theme['color.surface'], with tokens['space.large'] for values every context shares
+```
+
+With `colorMix()` registered, recipes are evaluated in each context, so a tint
+mixed from a themed surface has its own value per theme. Every context must
+define the same tokens; an invalid context input, or a token that only some
+contexts define, fails with its name.

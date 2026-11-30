@@ -362,3 +362,116 @@ async function generate(
     throw new Error('Expected JSON consumer output.');
   return JSON.parse(file.contents);
 }
+
+function themed(light: TokenSource, dark: TokenSource, base: TokenSource) {
+  return {
+    version: '2025.10',
+    resolutionOrder: [
+      { type: 'set', name: 'base', sources: [base] },
+      {
+        type: 'modifier',
+        name: 'theme',
+        default: 'light',
+        contexts: { light: [light], dark: [dark] },
+      },
+    ],
+  };
+}
+
+async function generateContexts(
+  resolver: TokenSource,
+  inputs: Record<string, string>[],
+): Promise<OutputColors[]> {
+  const results: OutputColors[] = [];
+  const consumer: Plugin = {
+    name: 'test-context-consumer',
+    build({ getTransforms }) {
+      for (const input of inputs) {
+        const colors: OutputColors = {};
+        for (const transform of getTransforms({
+          format: COLOR_MIX_FORMAT,
+          input,
+        })) {
+          if (typeof transform.value !== 'string')
+            throw new Error('Expected CSS color transform.');
+          colors[transform.token.id] = parseColor(transform.value);
+        }
+        results.push(colors);
+      }
+    },
+  };
+  const filename = new URL('https://example.com/tokens.resolver.json');
+  const cwd = new URL('./', filename);
+  const config = defineConfig({ plugins: [consumer, colorMix()] }, { cwd });
+  const parsed = await parse(
+    { src: JSON.stringify(resolver), filename },
+    { config },
+  );
+  await build(parsed.tokens, { ...parsed, config });
+  return results;
+}
+
+test('publishes computed colors for every resolver context', async () => {
+  const resolver = themed(
+    { foreground: { $type: 'color', $value: '{ink}' } },
+    { foreground: { $type: 'color', $value: '{paper}' } },
+    {
+      ink: {
+        $type: 'color',
+        $value: { colorSpace: 'oklch', components: [0.2, 0, 0] },
+      },
+      paper: {
+        $type: 'color',
+        $value: { colorSpace: 'oklch', components: [0.9, 0, 0] },
+      },
+      tint: mixToken({
+        colors: [{ color: '{foreground}' }],
+        adjust: { alpha: { multiply: 0.5 } },
+      }),
+    },
+  );
+  const [defaults, light, dark] = await generateContexts(resolver, [
+    {},
+    { theme: 'light' },
+    { theme: 'dark' },
+  ]);
+  expect(defaults?.tint?.components[0]).toBeCloseTo(0.2, 12);
+  expect(light?.tint?.components[0]).toBeCloseTo(0.2, 12);
+  expect(dark?.tint?.components[0]).toBeCloseTo(0.9, 12);
+  expect(dark?.tint?.alpha).toBe(0.5);
+});
+
+test('fails the build for a recipe that is invalid only in another context', async () => {
+  const resolver = themed(
+    { weight: { $type: 'number', $value: 1 } },
+    { weight: { $type: 'number', $value: 0 } },
+    {
+      mixed: mixToken({
+        colors: [
+          {
+            color: { colorSpace: 'oklch', components: [0.5, 0, 0] },
+            weight: '{weight}',
+          },
+        ],
+      }),
+    },
+  );
+  await expect(generateContexts(resolver, [{}])).rejects.toThrow(
+    'mixed: Color weights must have a positive total.',
+  );
+});
+
+test('uses a recipe that a context overrides', async () => {
+  const hue = (value: number) =>
+    mixToken({
+      colors: [
+        { color: { colorSpace: 'oklch', components: [0.5, 0.1, value] } },
+      ],
+    });
+  const [light, dark] = await generateContexts(
+    themed({ accent: hue(20) }, { accent: hue(200) }, {}),
+    [{ theme: 'light' }, { theme: 'dark' }],
+  );
+  expect(light?.accent?.components[2]).toBeCloseTo(20, 9);
+  expect(dark?.accent?.components[2]).toBeCloseTo(200, 9);
+});

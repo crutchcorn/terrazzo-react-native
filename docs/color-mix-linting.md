@@ -65,8 +65,9 @@ resolver supplies caching and cycle detection for each lint evaluation. Failed
 recipes are left to the validation rule instead of producing cascading color
 policy errors. Turning off lint does not bypass transformation's safety checks.
 
-The lint rules currently evaluate only the default context, matching the two
-plugins' output contract. Tests use real `parse()` and `lintRunner()` calls to
+The lint rules evaluate the default context. Builds evaluate recipes in every
+resolver context the producer publishes, so an invalid recipe in another context
+still fails generation. Tests use real `parse()` and `lintRunner()` calls to
 cover explicit rule severities and options, diagnostics, references, gamut, contrast,
 and immutability. The Expo example runs the same rules through the normal CLI.
 

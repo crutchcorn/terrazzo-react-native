@@ -41,5 +41,6 @@ inside it. Use it when a page changes token inputs at runtime.
 
 `terrazzo.config.ts` registers the producer for shared transforms and lint rules,
 then configures `css({ transform: colorMixCSS })`. Recipe lint settings are explicit,
-including gamut and computed contrast checks. The adapter supports the default
-context; CSS permutations and alternate legacy modes are rejected.
+including gamut and computed contrast checks. With CSS `permutations`, the
+adapter evaluates each resolver context separately; alternate legacy modes are
+rejected.

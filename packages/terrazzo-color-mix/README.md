@@ -71,9 +71,12 @@ is `undefined`. The adapter can evaluate recipes on its own; register `colorMix(
 for this package's lint rules and shared transforms used by other output plugins.
 The CSS plugin is not imported by this package at runtime.
 
-This integration supports `@terrazzo/plugin-css` 2.11's default context. CSS
-`permutations` and alternate legacy modes are rejected because their metadata and
-alias handling require a separate context-aware integration. Use the
+With the CSS plugin's `permutations` option, the adapter evaluates each
+resolver context with that context's tokens, so a recipe over a themed input
+computes a different color in each permutation's selector. Alternate legacy
+modes (`$extensions.mode`) are rejected: the CSS plugin gives every legacy mode
+the default token set, so a recipe would compute its default color everywhere.
+Use resolver contexts, or `liveColorMixCSS`, instead. Use the
 [runnable CSS example](../../examples/css/README.md) to generate a stylesheet.
 
 ### Live CSS output
@@ -219,8 +222,8 @@ seen by unrelated plugins.
 
 Recipes belong on individual color tokens, including a group's `$root` token.
 A group may supply the inherited `$type: "color"`; recipes on group metadata are
-not inherited by its children. Both plugins currently emit only the default
-context.
+not inherited by its children. The producer evaluates every resolver context,
+including recipes that a context overrides.
 
 ## OKLCH equations
 
@@ -304,8 +307,10 @@ such as naming and descriptions, remain controlled by your core rule settings.
 Lint runs with `tz lint` and normal builds. Schema and reference errors are
 reported before transformation, with token IDs and source locations. Disabling
 or downgrading recipe lint does not make invalid recipes buildable: generation
-still requires valid recipes. Modes other than the default context are not
-currently evaluated. See [how recipe linting works](../../docs/color-mix-linting.md).
+still requires valid recipes. Lint rules check the default context; builds
+evaluate every resolver context, so a recipe that is invalid only in another
+context fails the build with its token ID. See
+[how recipe linting works](../../docs/color-mix-linting.md).
 
 ## Types, schema, and plugin protocol
 
@@ -317,13 +322,17 @@ extension key; `COLOR_MIX_FORMAT` names the output plugin protocol. The
 (default) and `liveColorMixCSS`, separately from the producer.
 
 During the transform hook, the plugin publishes full-precision color values under
-`format: 'terrazzo-color-mix'`, `input: {}`. Each transform's ID matches its token;
+`format: 'terrazzo-color-mix'` for the default context (`input: {}`) and for each
+permutation the resolver lists. Terrazzo doesn't list permutations for a resolver
+too large to enumerate; the producer then publishes only the default context.
+Each transform's ID matches its token;
 its value is a serialized OKLCH color, including alpha. The protocol uses a CSS
 color string for interchange between plugins; token authors use structured data.
 Colors stay in their original gamut until the consumer converts them.
 
-Consumers query `getTransforms({ format: COLOR_MIX_FORMAT, input: {} })` and parse
+Consumers query `getTransforms({ format: COLOR_MIX_FORMAT, input })`, with `{}`
+for the default context or a resolver input such as `{ theme: 'dark' }`, and parse
 the result with Terrazzo's `parseColor`. They must use Terrazzo's alias provenance
 when replacing colors in composite tokens. The React Native plugin implements
-this adapter without a runtime import of this package. Both packages currently
-generate only the default context; alternate modes are not emitted.
+this adapter without a runtime import of this package. Alternate legacy modes are
+not evaluated.

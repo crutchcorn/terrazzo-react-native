@@ -1,5 +1,18 @@
 # terrazzo-color-mix
 
+## 0.2.0
+
+### Minor Changes
+
+- 2d98fbb: Add `terrazzo-color-mix/css`, a transform hook for the official Terrazzo CSS
+  plugin. Generate computed colors from structured recipes while preserving CSS
+  variable aliases, composite references, custom naming, hex output, and gamut
+  fallbacks. Include a runnable CSS token example and real CSS pipeline tests.
+
+### Patch Changes
+
+- 8dab5fc: License the packages under MIT and include the license text in published packages.
+
 ## 0.1.0
 
 ### Minor Changes

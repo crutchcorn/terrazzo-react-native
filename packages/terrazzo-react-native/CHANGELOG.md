@@ -1,5 +1,11 @@
 # terrazzo-react-native
 
+## 0.1.1
+
+### Patch Changes
+
+- 8dab5fc: License the packages under MIT and include the license text in published packages.
+
 ## 0.1.0
 
 ### Minor Changes

@@ -111,6 +111,9 @@ typography, and platform details.
 
 ## Themes and other resolver contexts
 
+The [resolver guide](../../docs/resolvers.md) walks through token files,
+configuration, and theme selection with `StyleSheet.create`.
+
 With a [DTCG resolver](https://www.designtokens.org/tr/2025.10/resolver/), name
 the contexts to generate. `tokens` keeps the default context, and `contexts`
 holds the tokens whose value differs in any named context, with the same keys in

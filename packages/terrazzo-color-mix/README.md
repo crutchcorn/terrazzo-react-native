@@ -78,6 +78,8 @@ modes (`$extensions.mode`) are rejected: the CSS plugin gives every legacy mode
 the default token set, so a recipe would compute its default color everywhere.
 Use resolver contexts, or `liveColorMixCSS`, instead. Use the
 [runnable CSS example](../../examples/css/README.md) to generate a stylesheet.
+The [resolver guide](../../docs/resolvers.md) shows how to share themed token
+files between React Native and CSS, including complete context configuration.
 
 ### Live CSS output
 

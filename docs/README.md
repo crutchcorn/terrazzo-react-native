@@ -1,5 +1,7 @@
 # Technical documentation
 
+- [Using resolver contexts](resolvers.md): Downstream token setup, React Native
+  theme exports, CSS permutations, and validation limits.
 - [Workspace and token pipeline](workspace.md): Package boundaries, Nx ordering,
   generated outputs, conversion semantics, and native API requirements.
 - [CI and package releases](ci-and-releases.md): Verification jobs, Zizmor,

@@ -98,13 +98,18 @@ which serves only as a fallback on that token. For ordinary aliases, it follows
 the immediate `aliasChain` entry so recipes on intermediate tokens are not lost.
 Recipe references and alias links share cycle detection and per-build caching.
 
-The producer reads the original hook `tokens` to retain extension metadata and
-alias provenance; Terrazzo 2.11.0's `resolver.apply({})` drops those fields. Neither
-plugin mutates the parsed source. Participating consumers use computed transforms
+The producer uses the hook's `tokens` for the default context and
+`resolver.apply(input)` for other enumerated contexts. DTCG resolver files retain
+extension metadata and alias provenance in those context sets. Terrazzo 2.11.0's
+synthetic resolver for ordinary token files omits those fields, so the hook's
+original tokens are needed for their default output. Neither plugin mutates the
+parsed source. Participating consumers use computed transforms
 for colors and composite color references; unrelated output plugins and builds
 without the producer use the valid `$value` fallbacks. Core parsing and fallback
 validation remain unchanged. No dependency patch or preprocessing step is used.
 The extension mechanism is DTCG-compatible; the recipe schema is package specific.
+See [using resolver contexts](resolvers.md) for downstream configuration and
+theme consumption.
 
 Enable `color-mix/*` rules directly in `lint.rules` for recipe validation and
 color policies on inline inputs and computed results. Each rule has independent

@@ -4,9 +4,14 @@ import reactNative from 'terrazzo-react-native';
 import colorMix from 'terrazzo-color-mix';
 
 export default defineConfig({
-  tokens: ['./tokens.json'],
+  tokens: ['./tokens.resolver.json'],
   outDir: './src/generated/',
-  plugins: [colorMix(), reactNative()],
+  plugins: [
+    colorMix(),
+    reactNative({
+      contexts: { light: { theme: 'light' }, dark: { theme: 'dark' } },
+    }),
+  ],
   lint: {
     rules: {
       ...RECOMMENDED_CONFIG,

@@ -21,7 +21,7 @@ CSS with `@terrazzo/plugin-css` and the package's
 [CSS token example](examples/css/README.md).
 
 The [Expo example](examples/expo) demonstrates the complete path from
-`tokens.json` through Terrazzo to native styles:
+token files through Terrazzo to native styles, with light and dark themes:
 
 ```tsx
 import { StyleSheet } from 'react-native';

@@ -1,0 +1,11 @@
+{
+  "expo": {
+    "name": "Terrazzo + React Native",
+    "slug": "terrazzo-react-native-example",
+    "version": "1.0.0",
+    "orientation": "default",
+    "userInterfaceStyle": "light",
+    "updates": { "enabled": false },
+    "platforms": ["ios", "android", "web"]
+  }
+}

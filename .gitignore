@@ -1,0 +1,13 @@
+node_modules/
+.nx/
+dist/
+.expo/
+coverage/
+.vitest/
+*.tsbuildinfo
+*.tgz
+.DS_Store
+.env
+.env.*
+!.env.example
+examples/expo/src/generated/

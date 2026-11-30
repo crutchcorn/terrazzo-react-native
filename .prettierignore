@@ -1,0 +1,6 @@
+node_modules
+.nx
+dist
+.expo
+pnpm-lock.yaml
+examples/expo/src/generated

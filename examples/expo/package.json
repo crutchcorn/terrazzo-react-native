@@ -1,0 +1,54 @@
+{
+  "name": "expo-example",
+  "version": "0.0.0",
+  "private": true,
+  "main": "index.ts",
+  "scripts": {
+    "dev": "expo start --go",
+    "web": "expo start --web",
+    "generate-tokens": "tz build",
+    "typecheck": "tsc --noEmit",
+    "build": "expo export --platform all"
+  },
+  "dependencies": {
+    "@expo/metro-runtime": "~58.0.17",
+    "expo": "~58.1.0",
+    "expo-system-ui": "~58.0.7",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-web": "~0.21.4"
+  },
+  "devDependencies": {
+    "@terrazzo/cli": "2.11.0",
+    "@types/react": "~19.3.0",
+    "terrazzo-react-native": "workspace:*",
+    "typescript": "6.0.3"
+  },
+  "nx": {
+    "targets": {
+      "dev": {
+        "dependsOn": [
+          "generate-tokens"
+        ],
+        "continuous": true
+      },
+      "web": {
+        "dependsOn": [
+          "generate-tokens"
+        ],
+        "continuous": true
+      },
+      "typecheck": {
+        "dependsOn": [
+          "generate-tokens"
+        ]
+      },
+      "build": {
+        "dependsOn": [
+          "generate-tokens"
+        ]
+      }
+    }
+  }
+}

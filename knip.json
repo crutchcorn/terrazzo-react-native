@@ -1,0 +1,11 @@
+{
+  "$schema": "https://unpkg.com/knip/schema.json",
+  "workspaces": {
+    ".": { "project": ["*.{js,ts}"] },
+    "packages/*": { "entry": ["src/index.ts"], "project": ["src/**/*.ts"] },
+    "examples/expo": {
+      "entry": ["terrazzo.config.ts"],
+      "project": ["**/*.{ts,tsx}"]
+    }
+  }
+}

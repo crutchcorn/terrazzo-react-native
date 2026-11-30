@@ -1,0 +1,37 @@
+{
+  "name": "terrazzo-react-native-workspace",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.11.2",
+  "engines": {
+    "node": "26.13.0"
+  },
+  "scripts": {
+    "dev": "nx dev expo-example",
+    "dev:web": "nx web expo-example",
+    "build": "nx run-many -t build",
+    "tokens": "nx generate-tokens expo-example",
+    "typecheck": "nx run-many -t typecheck",
+    "lint": "eslint . --max-warnings 0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "nx run-many -t test",
+    "knip": "knip",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm knip && pnpm build",
+    "changeset": "changeset",
+    "version-packages": "changeset version"
+  },
+  "devDependencies": {
+    "@changesets/cli": "3.1.0",
+    "@eslint/js": "10.0.1",
+    "eslint": "10.16.0",
+    "knip": "6.49.0",
+    "nx": "24.1.0",
+    "prettier": "3.10.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0"
+  },
+  "nx": {
+    "includedScripts": []
+  }
+}

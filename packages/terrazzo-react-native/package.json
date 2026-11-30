@@ -1,0 +1,31 @@
+{
+  "name": "terrazzo-react-native",
+  "version": "0.0.0",
+  "description": "Terrazzo plugin for React Native StyleSheet tokens",
+  "type": "module",
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "prepack": "pnpm build"
+  },
+  "peerDependencies": {
+    "@terrazzo/parser": "^2.11.0"
+  },
+  "devDependencies": {
+    "@terrazzo/parser": "2.11.0",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

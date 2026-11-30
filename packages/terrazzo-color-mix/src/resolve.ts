@@ -16,7 +16,7 @@ import {
   COLOR_MIX_EXTENSION,
   ColorMixValueSchema,
   type ColorAdjustment,
-  type ColorMixInput,
+  type ParsedColorMixInput,
 } from './schema.js';
 
 type ColorResolver = (id: string) => ColorValueNormalized;
@@ -49,7 +49,7 @@ function resolveNumber(
 /** Replace an inline input's number references with their values. */
 export function resolveInlineColor(
   tokens: TokenNormalizedSet,
-  color: ColorMixInput,
+  color: ParsedColorMixInput,
 ): ColorValueNormalized {
   const [first, second, third] = color.components.map((channel) =>
     channel === null ? null : resolveNumber(tokens, channel),

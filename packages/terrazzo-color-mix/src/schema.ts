@@ -61,7 +61,9 @@ export const ColorMixValueSchema = v.object({
 export type ColorMixValue = v.InferInput<typeof ColorMixValueSchema>;
 export type ColorAdjustment = v.InferOutput<typeof adjustment>;
 /** An inline recipe input, whose channels and alpha may reference number tokens. */
-export type ColorMixInput = v.InferOutput<typeof color>;
+export type ColorMixInput = v.InferInput<typeof color>;
+/** An inline input after schema defaults are applied. */
+export type ParsedColorMixInput = v.InferOutput<typeof color>;
 
 export interface ColorMixToken extends ColorToken {
   $extensions: Record<string, unknown> & {

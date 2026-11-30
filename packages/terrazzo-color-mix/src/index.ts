@@ -7,6 +7,7 @@ import { createColorMixLint } from './lint.js';
 export {
   COLOR_MIX_EXTENSION,
   ColorMixValueSchema,
+  type ColorMixInput,
   type ColorMixToken,
   type ColorMixValue,
 } from './schema.js';

@@ -76,6 +76,50 @@ This integration supports `@terrazzo/plugin-css` 2.11's default context. CSS
 alias handling require a separate context-aware integration. Use the
 [runnable CSS example](../../examples/css/README.md) to generate a stylesheet.
 
+### Live CSS output
+
+`colorMixCSS` writes each recipe's result, so the color is fixed when the
+stylesheet is built. When a page overrides an input at runtime (a theme, a
+subtree's palette, or a value from data in an inline style), use
+`liveColorMixCSS` instead. It writes each recipe as a CSS expression over the
+custom properties it references, and the browser recomputes it wherever an input
+changes:
+
+```ts
+import { liveColorMixCSS } from 'terrazzo-color-mix/css';
+
+export default defineConfig({
+  tokens: ['./tokens.json'],
+  plugins: [colorMix(), css({ transform: liveColorMixCSS })],
+});
+```
+
+| Recipe                                  | CSS                                                                |
+| --------------------------------------- | ------------------------------------------------------------------ |
+| An inline color with number references  | `oklch(var(--l) var(--c) var(--h))`                                |
+| Two colors                              | `color-mix(in oklch, var(--a) 25%, var(--b) 75%)`                  |
+| One color, alpha multiplied by 0–1      | `color-mix(in oklch, var(--a) calc(var(--o) * 100%), transparent)` |
+| One inline OKLCH color with adjustments | `oklch(var(--l) calc(var(--c) * var(--ratio)) var(--h))`           |
+| Any other adjustment                    | `oklch(from var(--a) calc(l * 0.8) c h / alpha)`                   |
+
+References become the CSS plugin's own `var(...)` names, so `variableName` and
+selectors apply as usual. Every referenced token, number tokens included, must
+be in the stylesheet. Mix weights are written as percentages that total 100%,
+because CSS fades a mix whose percentages total less. The expressions don't
+depend on the token set, so they work in every resolver permutation and legacy
+mode.
+
+Differences from computed output:
+
+- The browser gamut-maps the result, so a color outside the display's gamut can
+  differ slightly from `colorMixCSS`'s build-time mapping, and there are no
+  separate wide-gamut fallbacks. Before mapping, the values are the same.
+- Adjustments other than a fade need
+  [relative color syntax](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_colors/Relative_colors)
+  (Chrome 119, Safari 18, Firefox 128). Inline OKLCH inputs and fades don't.
+- CSS has no `raw` hue interpolation, and `okhsv` and `lab-d65` have no CSS color
+  syntax; recipes using them fail with their token ID.
+
 ## Token format
 
 ```json
@@ -266,10 +310,11 @@ currently evaluated. See [how recipe linting works](../../docs/color-mix-linting
 ## Types, schema, and plugin protocol
 
 The package exports `ColorMixToken` (a color token with a required recipe),
-`ColorMixValue` (the recipe), and `ColorMixValueSchema` (its Valibot schema).
-`COLOR_MIX_EXTENSION` names the extension key; `COLOR_MIX_FORMAT` names the output
-plugin protocol. The `terrazzo-color-mix/css` subpath exports the CSS transform
-hook separately from the producer.
+`ColorMixValue` (the recipe), `ColorMixInput` (an inline input color), and
+`ColorMixValueSchema` (its Valibot schema). `COLOR_MIX_EXTENSION` names the
+extension key; `COLOR_MIX_FORMAT` names the output plugin protocol. The
+`terrazzo-color-mix/css` subpath exports the CSS transform hooks, `colorMixCSS`
+(default) and `liveColorMixCSS`, separately from the producer.
 
 During the transform hook, the plugin publishes full-precision color values under
 `format: 'terrazzo-color-mix'`, `input: {}`. Each transform's ID matches its token;

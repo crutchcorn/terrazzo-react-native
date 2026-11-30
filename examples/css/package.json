@@ -15,7 +15,7 @@
     "url": "https://github.com/crutchcorn/terrazzo-react-native/issues"
   },
   "scripts": {
-    "build": "tz build",
+    "build": "tz build && tz build -c terrazzo.live.config.ts",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

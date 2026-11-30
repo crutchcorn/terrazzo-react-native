@@ -6,6 +6,8 @@ import {
 import { createColorResolver } from './resolve.js';
 import { COLOR_MIX_EXTENSION } from './schema.js';
 
+export { default as liveColorMixCSS } from './live-css.js';
+
 /** Use as @terrazzo/plugin-css's transform option for the default context. */
 export default function colorMixCSS(
   token: TokenNormalized,

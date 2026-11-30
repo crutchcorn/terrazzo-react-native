@@ -1,6 +1,14 @@
 {
   "name": "terrazzo-react-native-workspace",
   "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/crutchcorn/terrazzo-react-native.git"
+  },
+  "homepage": "https://github.com/crutchcorn/terrazzo-react-native#readme",
+  "bugs": {
+    "url": "https://github.com/crutchcorn/terrazzo-react-native/issues"
+  },
   "type": "module",
   "packageManager": "pnpm@12.11.2",
   "engines": {

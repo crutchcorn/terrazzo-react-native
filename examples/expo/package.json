@@ -2,6 +2,15 @@
   "name": "expo-example",
   "version": "0.0.0",
   "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/crutchcorn/terrazzo-react-native.git",
+    "directory": "examples/expo"
+  },
+  "homepage": "https://github.com/crutchcorn/terrazzo-react-native/tree/main/examples/expo#readme",
+  "bugs": {
+    "url": "https://github.com/crutchcorn/terrazzo-react-native/issues"
+  },
   "main": "index.ts",
   "scripts": {
     "dev": "expo start --go",

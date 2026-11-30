@@ -2,6 +2,15 @@
   "name": "terrazzo-react-native",
   "version": "0.0.0",
   "description": "Terrazzo plugin for React Native StyleSheet tokens",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/crutchcorn/terrazzo-react-native.git",
+    "directory": "packages/terrazzo-react-native"
+  },
+  "homepage": "https://github.com/crutchcorn/terrazzo-react-native/tree/main/packages/terrazzo-react-native#readme",
+  "bugs": {
+    "url": "https://github.com/crutchcorn/terrazzo-react-native/issues"
+  },
   "type": "module",
   "files": [
     "dist",

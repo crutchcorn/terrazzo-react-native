@@ -14,7 +14,10 @@ The optional [`terrazzo-color-mix`](packages/terrazzo-color-mix/README.md) packa
 adds structured mix recipes in `$extensions["terrazzo-color-mix"]` on normal
 color tokens for interpolation and OKLCH equations. The Expo example registers
 both plugins and runs with unmodified Terrazzo. Each mix keeps a valid `$value`
-fallback for tools that don't consume the extension.
+fallback for tools that don't consume the extension. The same recipes can generate
+CSS with `@terrazzo/plugin-css` and the package's
+[CSS adapter](packages/terrazzo-color-mix/README.md#css-output); see the
+[CSS token example](examples/css/README.md).
 
 The [Expo example](examples/expo) demonstrates the complete path from
 `tokens.json` through Terrazzo to native styles:

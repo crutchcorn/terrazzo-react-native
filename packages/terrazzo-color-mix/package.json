@@ -20,6 +20,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./css": {
+      "types": "./dist/css.d.ts",
+      "import": "./dist/css.js"
     }
   },
   "sideEffects": false,
@@ -41,6 +45,7 @@
   },
   "devDependencies": {
     "@terrazzo/parser": "2.11.0",
+    "@terrazzo/plugin-css": "2.11.0",
     "typescript": "6.0.3",
     "vitest": "5.1.2"
   }

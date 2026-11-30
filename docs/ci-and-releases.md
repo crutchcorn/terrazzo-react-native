@@ -55,7 +55,7 @@ Branch protection is an account-side setting, not changed by these files.
    checked tarballs from that artifact. It has OIDC permission for npm and content
    write permission for Git tags and GitHub releases. It does not rebuild packages.
 
-The private root and Expo example are excluded from npm publication. Only the two
+The private root and example workspaces are excluded from npm publication. Only the two
 public packages participate. No npm token, registry-auth configuration, or custom
 publisher script is needed. The Changesets v3 CLI detects this pnpm workspace and
 uses `pnpm publish` for its tarballs; pnpm 12 supports trusted publishing. The

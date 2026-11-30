@@ -7,6 +7,8 @@
 
 - [Color-mix extension format](../packages/terrazzo-color-mix/README.md): Structured
   recipes, fallbacks, math, schema, and cross-plugin protocol.
+- [CSS output](../packages/terrazzo-color-mix/README.md#css-output): Use the official
+  CSS plugin with the recipe transform and [runnable example](../examples/css/README.md).
 
 - [Color-mix linting](color-mix-linting.md): Rule settings, source projections,
   computed contrast, and validation boundaries.

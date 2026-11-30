@@ -35,6 +35,47 @@ The plugin uses `enforce: 'pre'` to publish colors before ordinary output plugin
 run. Registration is explicit; merely having a package installed doesn't activate
 it. The plugin has no dependency on React Native and doesn't write output files.
 
+## CSS output
+
+Use the official `@terrazzo/plugin-css` with this package's CSS transform hook:
+
+```ts
+import { defineConfig } from '@terrazzo/cli';
+import css from '@terrazzo/plugin-css';
+import colorMix from 'terrazzo-color-mix';
+import colorMixCSS from 'terrazzo-color-mix/css';
+
+export default defineConfig({
+  tokens: ['./tokens.json'],
+  plugins: [colorMix(), css({ transform: colorMixCSS })],
+  lint: {
+    rules: {
+      'core/valid-color': 'error',
+      'color-mix/valid-recipe': 'error',
+      'color-mix/valid-color': 'error',
+    },
+  },
+});
+```
+
+The adapter evaluates each recipe and passes its computed color to Terrazzo's
+CSS serializer. Ordinary aliases retain CSS `var(...)` references. Borders,
+shadows, and gradients reference those computed variables, including through
+alias chains. CSS plugin options such as variable names, selectors, `legacyHex`,
+include/exclude filters, and wide-gamut fallbacks keep their normal behavior.
+
+`colorMixCSS` returns `undefined` for tokens without a color recipe, allowing the
+CSS plugin to use its normal transforms. If you already have a custom transform,
+call `colorMixCSS(token, options)` and handle the remaining tokens when its result
+is `undefined`. The adapter can evaluate recipes on its own; register `colorMix()`
+for this package's lint rules and shared transforms used by other output plugins.
+The CSS plugin is not imported by this package at runtime.
+
+This integration supports `@terrazzo/plugin-css` 2.11's default context. CSS
+`permutations` and alternate legacy modes are rejected because their metadata and
+alias handling require a separate context-aware integration. Use the
+[runnable CSS example](../../examples/css/README.md) to generate a stylesheet.
+
 ## Token format
 
 ```json
@@ -192,7 +233,8 @@ currently evaluated. See [how recipe linting works](../../docs/color-mix-linting
 The package exports `ColorMixToken` (a color token with a required recipe),
 `ColorMixValue` (the recipe), and `ColorMixValueSchema` (its Valibot schema).
 `COLOR_MIX_EXTENSION` names the extension key; `COLOR_MIX_FORMAT` names the output
-plugin protocol.
+plugin protocol. The `terrazzo-color-mix/css` subpath exports the CSS transform
+hook separately from the producer.
 
 During the transform hook, the plugin publishes full-precision color values under
 `format: 'terrazzo-color-mix'`, `input: {}`. Each transform's ID matches its token;

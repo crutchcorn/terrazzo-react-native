@@ -3,6 +3,14 @@
   "workspaces": {
     ".": { "project": ["*.{js,ts}"] },
     "packages/*": { "entry": ["src/index.ts"], "project": ["src/**/*.ts"] },
+    "packages/terrazzo-color-mix": {
+      "entry": ["src/index.ts", "src/css.ts"],
+      "project": ["src/**/*.ts"]
+    },
+    "examples/css": {
+      "entry": ["terrazzo.config.ts"],
+      "project": ["*.ts"]
+    },
     "examples/expo": {
       "entry": ["terrazzo.config.ts"],
       "project": ["**/*.{ts,tsx}"]

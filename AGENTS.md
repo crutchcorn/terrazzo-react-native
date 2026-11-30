@@ -6,6 +6,9 @@
   options in `tsconfig.base.json` and lint/format configuration at the root.
 - Use `pnpm check` for the shared local and CI checks. Nx must generate required
   inputs before consumers build or typecheck. Keep task dependencies accurate.
+- Read `docs/ci-and-releases.md` before changing release automation. Keep package
+  builds and packing outside the job with npm publishing permissions; publish the
+  checked artifact with Changesets and OIDC. Do not publish to test the workflow.
 - The Expo example uses React Native's `StyleSheet.create`. Generated output must
   remain plain values with no runtime dependencies or required styling framework.
 - Keep plugin code portable: use Terrazzo's resolver, transform, and outputFile

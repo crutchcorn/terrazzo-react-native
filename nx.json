@@ -17,7 +17,7 @@
       "cache": true
     },
     "typecheck": { "dependsOn": ["^build"], "cache": true },
-    "test": { "cache": true },
+    "test": { "dependsOn": ["^build"], "cache": true },
     "generate-tokens": {
       "dependsOn": ["^build"],
       "inputs": ["default", "^production"],

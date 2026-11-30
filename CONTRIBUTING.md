@@ -19,19 +19,20 @@ same example in a browser.
 
 ## Workspace commands
 
-| Command             | Purpose                                                               |
-| ------------------- | --------------------------------------------------------------------- |
-| `pnpm dev`          | Build the packages, generate tokens, and start Expo Go development    |
-| `pnpm dev:web`      | Build the packages, generate tokens, and start the web preview        |
-| `pnpm tokens`       | Build the packages and regenerate the example's token module          |
-| `pnpm build`        | Build the packages and export the example for iOS, Android, and web   |
-| `pnpm typecheck`    | Check the plugin and example, generating required inputs first        |
-| `pnpm lint`         | Run shared ESLint checks                                              |
-| `pnpm format`       | Format maintained files with Prettier                                 |
-| `pnpm format:check` | Check formatting                                                      |
-| `pnpm test`         | Run the packages' Vitest integration and color-math tests             |
-| `pnpm knip`         | Check unused files, exports, and dependencies                         |
-| `pnpm check`        | Run formatting, linting, types, tests, unused-code checks, and builds |
+| Command                 | Purpose                                                               |
+| ----------------------- | --------------------------------------------------------------------- |
+| `pnpm dev`              | Build the packages, generate tokens, and start Expo Go development    |
+| `pnpm dev:web`          | Build the packages, generate tokens, and start the web preview        |
+| `pnpm tokens`           | Build the packages and regenerate the example's token module          |
+| `pnpm build`            | Build the packages and export the example for iOS, Android, and web   |
+| `pnpm typecheck`        | Check the plugin and example, generating required inputs first        |
+| `pnpm lint`             | Run shared ESLint checks                                              |
+| `pnpm format`           | Format maintained files with Prettier                                 |
+| `pnpm format:check`     | Check formatting                                                      |
+| `pnpm test`             | Run the packages' Vitest integration and color-math tests             |
+| `pnpm knip`             | Check unused files, exports, and dependencies                         |
+| `pnpm check`            | Run formatting, linting, types, tests, unused-code checks, and builds |
+| `pnpm changeset:status` | Inspect and validate pending package releases                         |
 
 Nx discovers projects from pnpm workspaces and their package scripts. Use
 `pnpm exec nx show projects` to list projects and `pnpm exec nx graph` to inspect
@@ -57,17 +58,25 @@ screen-reader behavior.
 
 ## CI and versions
 
-GitHub Actions runs `pnpm check` and uses Zizmor to lint workflows with failures
-enabled. You can run `zizmor --offline .github/workflows` locally if Zizmor is
-installed. CI runs all projects while this workspace is small; affected checks can
-be introduced once a reliable base commit exists.
+GitHub Actions reports separate Format, Lint, Types, Tests, Unused code, and Build
+checks. Run `pnpm check` locally to run the same commands.
+The separate Zizmor workflow produces annotations and fails on workflow findings
+or collection errors. Run `zizmor --offline --strict-collection .github/workflows`
+locally if Zizmor is installed. CI runs all projects while the workspace is small.
 
 Use `pnpm changeset` for release-relevant package changes and
-`pnpm version-packages` to apply planned versions. The private Expo example is not
-published. Check package contents with `pnpm --filter terrazzo-react-native pack`.
-There is no publish workflow yet. Before adding one, configure and verify npm
-Trusted Publishing with GitHub OIDC, runner and npm CLI compatibility, package
-ownership, and repository/workflow trust bindings.
+`pnpm changeset:status` to inspect the release plan. The release workflow opens a
+version PR; merging it runs all checks, packs the public packages, and publishes
+those tarballs using npm Trusted Publishing. `pnpm version-packages` updates
+versions, changelogs, and the lockfile. The private Expo example is not published.
+Check package contents locally with `pnpm --filter terrazzo-react-native pack`
+and `pnpm --filter terrazzo-color-mix pack`.
+
+Before the first release, verify npm ownership and trusted-publisher settings for
+both packages, binding `crutchcorn/terrazzo-react-native` to `release.yml`. Enable
+GitHub Actions version PR creation in repository settings. See
+[CI and package releases](docs/ci-and-releases.md) for the job permissions,
+account-side setup, and handling of generated version PR checks.
 
 Color-mix recipes use normal color tokens and work with unmodified Terrazzo.
 Keep tests running through the real parser and build hooks, covering computed

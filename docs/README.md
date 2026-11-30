@@ -2,6 +2,8 @@
 
 - [Workspace and token pipeline](workspace.md): Package boundaries, Nx ordering,
   generated outputs, conversion semantics, and native API requirements.
+- [CI and package releases](ci-and-releases.md): Verification jobs, Zizmor,
+  Changesets version PRs, and npm trusted publishing setup.
 
 - [Color-mix extension format](../packages/terrazzo-color-mix/README.md): Structured
   recipes, fallbacks, math, schema, and cross-plugin protocol.

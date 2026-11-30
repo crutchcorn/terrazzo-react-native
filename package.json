@@ -27,7 +27,8 @@
     "knip": "knip",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm knip && pnpm build",
     "changeset": "changeset",
-    "version-packages": "changeset version"
+    "changeset:status": "changeset status",
+    "version-packages": "changeset version && pnpm install --lockfile-only --ignore-scripts"
   },
   "devDependencies": {
     "@changesets/cli": "3.1.0",

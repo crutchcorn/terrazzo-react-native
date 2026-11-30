@@ -34,6 +34,10 @@ same example in a browser.
 | `pnpm check`            | Run formatting, linting, types, tests, unused-code checks, and builds |
 | `pnpm changeset:status` | Inspect and validate pending package releases                         |
 
+Run `pnpm exec nx build css-example` to generate the CSS example's stylesheet.
+Its configuration uses the public `terrazzo-color-mix/css` export with the official
+CSS plugin. The normal `pnpm check` includes its build and type checks.
+
 Nx discovers projects from pnpm workspaces and their package scripts. Use
 `pnpm exec nx show projects` to list projects and `pnpm exec nx graph` to inspect
 dependencies. There is no Nx Cloud requirement.
@@ -68,7 +72,7 @@ Use `pnpm changeset` for release-relevant package changes and
 `pnpm changeset:status` to inspect the release plan. The release workflow opens a
 version PR; merging it runs all checks, packs the public packages, and publishes
 those tarballs using npm Trusted Publishing. `pnpm version-packages` updates
-versions, changelogs, and the lockfile. The private Expo example is not published.
+versions, changelogs, and the lockfile. The private examples are not published.
 Check package contents locally with `pnpm --filter terrazzo-react-native pack`
 and `pnpm --filter terrazzo-color-mix pack`.
 

@@ -17,6 +17,10 @@
 - `terrazzo-color-mix` owns the structured color extension schema and color math.
   React Native consumes its shared transform format; keep the producer independent
   of native styling. Register plugins explicitly instead of detecting dependencies.
+- The `terrazzo-color-mix/css` export adapts the official CSS plugin's `transform`
+  callback. Delegate serialization and variable references to Terrazzo; keep CSS
+  integration out of the producer's main entry. Test with the actual CSS plugin
+  and maintain the private `examples/css` consumer.
 - Mix recipes live in `$extensions["terrazzo-color-mix"]` on ordinary color tokens
   with valid `$value` fallbacks. Preserve core validation and verify references
   through unmodified Terrazzo. A token's own recipe overrides its fallback alias;

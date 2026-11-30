@@ -4,6 +4,8 @@
 TypeScript declarations. `packages/terrazzo-color-mix` owns an independent color
 extension, validation schema, and color producer. `examples/expo` is a private workspace
 consumer that imports the package's public API in its Terrazzo configuration.
+`examples/css` is a private CLI consumer that generates CSS custom properties
+through the public CSS adapter and Terrazzo's official CSS plugin.
 Keeping the example in the workspace lets package and consumer changes be checked
 together without publishing prereleases.
 
@@ -102,6 +104,34 @@ severity and options; core settings are not copied or changed. Both lint and
 transformation use the same recipe resolver. The lint adapter reuses rules from
 the public plugin API without changing parsed tokens or core rules; see
 [color-mix linting](color-mix-linting.md) for its settings and contrast behavior.
+
+### CSS integration
+
+The `terrazzo-color-mix/css` subpath exports a transform callback for the official
+CSS plugin's `transform` option. It uses the existing recipe resolver on the
+callback's original token set, substitutes a computed value on a copied color
+token, and clears the fallback alias flags for that token. It then calls
+`transformCSSValue` from `@terrazzo/token-tools/css`, preserving the official
+serializer's color and gamut behavior. It imports no CSS plugin implementation.
+
+The hook only overrides tokens with their own color recipe. Standard aliases use
+Terrazzo's immediate alias-chain reference, and composite styles use CSS variables
+to refer to the computed colors. That keeps variable naming, source descriptions,
+include/exclude handling, and non-color transforms in the official CSS plugin.
+The adapter returns `undefined` for other tokens so custom transforms can compose
+with it. Both CSS generation and the producer remain free of source mutations.
+
+Default output retains the recipe metadata needed by the resolver. CSS
+permutations use `resolver.apply()`, which drops extension metadata in Terrazzo
+2.11. Legacy alternate modes would need per-context recipe evaluation. The
+adapter rejects both configurations explicitly instead of emitting fallback or
+default-context colors for them. This follows the current default-context
+contract of the shared producer and native output.
+
+`pnpm exec nx build css-example` builds the package and generates
+`examples/css/dist/tokens.css`. The example declares its own CLI, parser, CSS
+plugin, and workspace dependency. Nx builds it alongside the native example;
+neither private example is published.
 
 ### Typography and borders
 

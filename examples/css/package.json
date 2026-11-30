@@ -1,0 +1,27 @@
+{
+  "name": "css-example",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Generate CSS custom properties from structured color-mix recipes",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/crutchcorn/terrazzo-react-native.git",
+    "directory": "examples/css"
+  },
+  "homepage": "https://github.com/crutchcorn/terrazzo-react-native/tree/main/examples/css#readme",
+  "bugs": {
+    "url": "https://github.com/crutchcorn/terrazzo-react-native/issues"
+  },
+  "scripts": {
+    "build": "tz build",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@terrazzo/cli": "2.11.0",
+    "@terrazzo/parser": "2.11.0",
+    "@terrazzo/plugin-css": "2.11.0",
+    "terrazzo-color-mix": "workspace:*",
+    "typescript": "6.0.3"
+  }
+}

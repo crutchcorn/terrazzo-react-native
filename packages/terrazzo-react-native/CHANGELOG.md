@@ -1,5 +1,12 @@
 # terrazzo-react-native
 
+## 0.2.0
+
+### Minor Changes
+
+- fb7e758: Add `include` and `exclude` token ID globs and `unsupported: 'skip'`, so a shared token source can carry tokens the native output doesn't need (such as durations and easings) without removing them from other plugins' output.
+- 88e237f: Support resolver contexts. The color-mix producer publishes computed colors for every resolver permutation, and `colorMixCSS` evaluates recipes per context with the CSS plugin's `permutations` option (legacy alternate modes remain rejected). `reactNative({ contexts })` also exports a `contexts` object holding, for each named resolver input, the tokens whose values differ between contexts.
+
 ## 0.1.1
 
 ### Patch Changes

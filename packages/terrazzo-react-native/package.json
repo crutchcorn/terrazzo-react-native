@@ -1,6 +1,7 @@
 {
   "name": "terrazzo-react-native",
   "version": "0.1.0",
+  "license": "MIT",
   "description": "Terrazzo plugin for React Native StyleSheet tokens",
   "repository": {
     "type": "git",
@@ -14,6 +15,7 @@
   "type": "module",
   "files": [
     "dist",
+    "LICENSE",
     "README.md"
   ],
   "exports": {

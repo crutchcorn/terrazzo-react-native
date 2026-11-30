@@ -3,28 +3,30 @@
 Recipes are metadata on ordinary color tokens. Terrazzo's built-in rules inspect
 token values, so they validate fallbacks but do not automatically traverse recipe
 metadata. The producer registers namespaced rules through `Plugin.lint()`.
-`colorMixLintRules()` enables validation and maps existing color-policy settings
-to those rules. See the [package usage](../packages/terrazzo-color-mix/README.md#linting).
+Consumers enable each `color-mix/*` rule explicitly in `lint.rules`. See the [package usage](../packages/terrazzo-color-mix/README.md#linting).
 
 ## Rule registration and configuration
 
-The helper starts with Terrazzo's exported `RECOMMENDED_CONFIG`, enables
-`color-mix/valid-recipe` as an error, and overlays the caller's settings. It copies
-the configured severity and options for `core/valid-color`, `core/colorspace`,
-`core/max-gamut`, and `a11y/min-contrast` to their `color-mix/*` counterparts unless
-the caller explicitly supplies a recipe rule. Unrelated rule settings survive.
-It creates a new settings object rather than changing the caller's config.
+Register `colorMix()` and configure `color-mix/valid-recipe` to validate recipe
+structure and references. Enable `color-mix/valid-color`, `color-mix/colorspace`,
+`color-mix/max-gamut`, and `color-mix/min-contrast` separately for the policies
+needed by the project. Each uses its own severity and options. No settings are
+copied from core rules, and no rules are enabled by installing the plugin.
 
-Contrast is routed exclusively to the recipe-aware rule. Running the original
-contrast rule as well would evaluate fallbacks and could reject a palette whose
-computed colors meet the requirement. Fallback shape validation, gamut policies,
-and other token rules continue to run normally. Consumers wanting different
-fallback and recipe policies can configure the namespaced rules directly.
+The example spreads Terrazzo's exported `RECOMMENDED_CONFIG` into `lint.rules` to
+retain its normal token checks, then declares the recipe policies directly. Core
+rules still apply to original tokens and fallback values. This allows different
+fallback and recipe policies without implicit changes to the configuration.
+
+Choose `color-mix/min-contrast` for pairs that should use computed colors. The
+original `a11y/min-contrast` evaluates fallbacks, so enabling both checks both
+palettes and can reject a computed pair because its fallback differs. Neither
+rule is automatically enabled or disabled.
 
 Terrazzo's config hook is documented as read-only. The plugin uses it only to
 read the registered plugins' public `lint()` rule objects. It does not replace
 core rules, modify the parser, import private parser paths, or rewrite the final
-config. The helper supplies the settings explicitly before `defineConfig()`.
+config. Settings come directly from the caller's `lint.rules` object.
 
 ## Validation and projections
 
@@ -65,7 +67,7 @@ policy errors. Turning off lint does not bypass transformation's safety checks.
 
 The lint rules currently evaluate only the default context, matching the two
 plugins' output contract. Tests use real `parse()` and `lintRunner()` calls to
-cover severity and option forwarding, diagnostics, references, gamut, contrast,
+cover explicit rule severities and options, diagnostics, references, gamut, contrast,
 and immutability. The Expo example runs the same rules through the normal CLI.
 
 See Terrazzo's [lint configuration](https://terrazzo.app/docs/linting/) and

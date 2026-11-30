@@ -30,9 +30,10 @@
   },
   "devDependencies": {
     "@terrazzo/cli": "2.11.0",
+    "@terrazzo/parser": "2.11.0",
     "@types/react": "~19.3.0",
-    "terrazzo-react-native": "workspace:*",
     "terrazzo-color-mix": "workspace:*",
+    "terrazzo-react-native": "workspace:*",
     "typescript": "6.0.3"
   },
   "nx": {

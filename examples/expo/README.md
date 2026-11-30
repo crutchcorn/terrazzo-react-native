@@ -20,9 +20,11 @@ tint, and shadow colors are normal color tokens with structured recipes in
 `pnpm tokens` runs the ordinary Terrazzo CLI with no parser patch or separate
 preparation step. See the [mix schema and examples](../../packages/terrazzo-color-mix/README.md).
 
-The configuration uses `colorMixLintRules()` to validate recipes, require sRGB
-inputs and results through `core/max-gamut`, and check ink-on-tint contrast using
-the computed tint. Run `pnpm --filter expo-example exec tz lint` after building
+The configuration enables `color-mix/valid-recipe`, `color-mix/valid-color`,
+`color-mix/max-gamut`, and `color-mix/min-contrast` directly. It validates recipe
+colors, requires sRGB inputs and results, and checks ink-on-tint contrast using
+the computed tint. Terrazzo's recommended preset retains the normal token checks;
+`core/max-gamut` separately checks ordinary colors and fallbacks. Run `pnpm --filter expo-example exec tz lint` after building
 the packages, or use `pnpm tokens` to lint and regenerate together.
 
 The example targets Expo SDK 58 / React Native 0.88. The shadow demo requires

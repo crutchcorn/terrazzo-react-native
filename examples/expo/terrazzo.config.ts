@@ -1,18 +1,23 @@
 import { defineConfig } from '@terrazzo/cli';
+import { RECOMMENDED_CONFIG } from '@terrazzo/parser';
 import reactNative from 'terrazzo-react-native';
-import colorMix, { colorMixLintRules } from 'terrazzo-color-mix';
+import colorMix from 'terrazzo-color-mix';
 
 export default defineConfig({
   tokens: ['./tokens.json'],
   outDir: './src/generated/',
   plugins: [colorMix(), reactNative()],
   lint: {
-    rules: colorMixLintRules({
+    rules: {
+      ...RECOMMENDED_CONFIG,
       'core/max-gamut': ['error', { gamut: 'srgb' }],
-      'a11y/min-contrast': [
+      'color-mix/valid-recipe': 'error',
+      'color-mix/valid-color': 'error',
+      'color-mix/max-gamut': ['error', { gamut: 'srgb' }],
+      'color-mix/min-contrast': [
         'error',
         { pairs: [{ foreground: 'color.ink', background: 'color.tint' }] },
       ],
-    }),
+    },
   },
 });

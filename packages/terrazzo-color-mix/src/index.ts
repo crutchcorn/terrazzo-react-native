@@ -10,7 +10,6 @@ export {
   type ColorMixToken,
   type ColorMixValue,
 } from './schema.js';
-export { colorMixLintRules } from './lint.js';
 export const COLOR_MIX_FORMAT = 'terrazzo-color-mix';
 
 /** Evaluate color extensions and publish computed colors for output plugins. */

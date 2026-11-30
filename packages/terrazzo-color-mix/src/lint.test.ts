@@ -3,13 +3,14 @@ import {
   lintRunner,
   Logger,
   parse,
+  RECOMMENDED_CONFIG,
   type Config,
   type LogEntry,
   type ConfigInit,
   type ParseResult,
 } from '@terrazzo/parser';
 import { expect, test } from 'vitest';
-import colorMix, { colorMixLintRules, type ColorMixValue } from './index.js';
+import colorMix, { type ColorMixValue } from './index.js';
 
 type Rules = NonNullable<NonNullable<Config['lint']>['rules']>;
 type Source = Record<string, unknown>;
@@ -57,7 +58,14 @@ async function lint(
   const config = defineConfig(
     {
       plugins: [colorMix()],
-      lint: { rules: colorMixLintRules(rules) },
+      lint: {
+        rules: {
+          ...RECOMMENDED_CONFIG,
+          'color-mix/valid-recipe': 'error',
+          'color-mix/valid-color': 'error',
+          ...rules,
+        },
+      },
     },
     { cwd: new URL('./', filename), logger },
   );
@@ -203,14 +211,14 @@ test('validates recipe alpha before converting colors', async () => {
   ).rejects.toThrow('brand: colors.0.color.alpha:');
 });
 
-test('inherits warning severity from core color validation', async () => {
+test('supports explicit warning severity for recipe color validation', async () => {
   const result = await lint(
     {
       brand: mix({
         colors: [{ color: { colorSpace: 'srgb', components: [2, 0, 0] } }],
       }),
     },
-    { 'core/valid-color': 'warn' },
+    { 'color-mix/valid-color': 'warn' },
   );
   expect(
     result.logger.warnings.some(
@@ -219,13 +227,13 @@ test('inherits warning severity from core color validation', async () => {
   ).toBe(true);
 });
 
-test('inherits off severity and allows explicit recipe rule overrides', async () => {
+test('configures recipe color validation independently of core validation', async () => {
   const source = {
     brand: mix({
       colors: [{ color: { colorSpace: 'srgb', components: [2, 0, 0] } }],
     }),
   };
-  await lint(source, { 'core/valid-color': 'off' });
+  await lint(source, { 'color-mix/valid-color': 'off' });
   await expect(
     lint(source, {
       'core/valid-color': 'off',
@@ -243,7 +251,7 @@ test('core colorspace checks inline declarations in recipes', async () => {
         }),
       },
       {
-        'core/colorspace': ['error', { colorSpace: 'oklch' }],
+        'color-mix/colorspace': ['error', { colorSpace: 'oklch' }],
       },
     ),
   ).rejects.toThrow('Color brand not in colorspace oklch');
@@ -254,7 +262,9 @@ test('core colorspace checks the declared interpolation space rather than intern
     brand: mix({ colorSpace: 'srgb', colors: [{ color: black }] }),
   };
   await expect(
-    lint(source, { 'core/colorspace': ['error', { colorSpace: 'oklch' }] }),
+    lint(source, {
+      'color-mix/colorspace': ['error', { colorSpace: 'oklch' }],
+    }),
   ).rejects.toThrow('not in colorspace oklch');
   await lint(
     {
@@ -267,7 +277,7 @@ test('core colorspace checks the declared interpolation space rather than intern
       },
     },
     {
-      'core/colorspace': ['error', { colorSpace: 'srgb' }],
+      'color-mix/colorspace': ['error', { colorSpace: 'srgb' }],
     },
   );
 });
@@ -283,7 +293,7 @@ test('core max-gamut checks inline recipe inputs', async () => {
         }),
       },
       {
-        'core/max-gamut': ['error', { gamut: 'srgb' }],
+        'color-mix/max-gamut': ['error', { gamut: 'srgb' }],
       },
     ),
   ).rejects.toThrow('Color brand is outside srgb gamut');
@@ -301,7 +311,7 @@ test('core max-gamut checks the computed result before output gamut mapping', as
         }),
       },
       {
-        'core/max-gamut': ['error', { gamut: 'srgb' }],
+        'color-mix/max-gamut': ['error', { gamut: 'srgb' }],
       },
     ),
   ).rejects.toThrow('Color brand is outside srgb gamut');
@@ -319,8 +329,8 @@ test('ignore globs apply to all recipe colors using their owning token ID', asyn
       },
     },
     {
-      'core/max-gamut': ['error', { gamut: 'srgb', ignore: ['brand.*'] }],
-      'core/colorspace': [
+      'color-mix/max-gamut': ['error', { gamut: 'srgb', ignore: ['brand.*'] }],
+      'color-mix/colorspace': [
         'error',
         { colorSpace: 'oklch', ignore: ['brand.*'] },
       ],
@@ -336,7 +346,7 @@ test('contrast rejects computed colors even when their fallbacks pass', async ()
         background: { $type: 'color', $value: white },
       },
       {
-        'a11y/min-contrast': [
+        'color-mix/min-contrast': [
           'error',
           { pairs: [{ foreground: 'foreground', background: 'background' }] },
         ],
@@ -353,7 +363,7 @@ test('contrast accepts computed aliases even when their fallbacks fail', async (
       background: { $type: 'color', $value: white },
     },
     {
-      'a11y/min-contrast': [
+      'color-mix/min-contrast': [
         'error',
         {
           level: 'AAA',
@@ -374,7 +384,7 @@ test('an invalid recipe does not hide contrast failures in other pairs', async (
       },
       {
         'color-mix/valid-recipe': 'warn',
-        'a11y/min-contrast': [
+        'color-mix/min-contrast': [
           'error',
           {
             pairs: [
@@ -396,7 +406,7 @@ test('contrast uses Terrazzo level and large-text options', async () => {
     background: { $type: 'color', $value: white },
   };
   await lint(source, {
-    'a11y/min-contrast': [
+    'color-mix/min-contrast': [
       'error',
       {
         level: 'AA',
@@ -412,7 +422,7 @@ test('contrast uses Terrazzo level and large-text options', async () => {
   });
   await expect(
     lint(source, {
-      'a11y/min-contrast': [
+      'color-mix/min-contrast': [
         'error',
         {
           level: 'AAA',
@@ -427,8 +437,8 @@ test('lint projections leave parsed values, metadata, and config unchanged', asy
   const parsed = await lint(
     { brand: mix({ colors: [{ color: black }] }) },
     {
-      'core/max-gamut': ['error', { gamut: 'srgb' }],
-      'core/colorspace': ['error', { colorSpace: 'oklch' }],
+      'color-mix/max-gamut': ['error', { gamut: 'srgb' }],
+      'color-mix/colorspace': ['error', { colorSpace: 'oklch' }],
     },
   );
   const before = JSON.stringify({
@@ -441,17 +451,45 @@ test('lint projections leave parsed values, metadata, and config unchanged', asy
   ).toBe(before);
 });
 
-test('the settings helper preserves unrelated rules and does not mutate its input', () => {
-  const rules: Rules = {
-    'core/descriptions': 'warn',
-    'core/max-gamut': ['error', { gamut: 'p3' }],
-    'a11y/min-contrast': 'warn',
+test('core color settings do not enable recipe policies', async () => {
+  const source = {
+    brand: mix({
+      colors: [{ color: { colorSpace: 'display-p3', components: [0, 1, 0] } }],
+    }),
   };
-  const before = JSON.stringify(rules);
-  const result = colorMixLintRules(rules);
-  expect(result['core/descriptions']).toBe('warn');
-  expect(result['color-mix/max-gamut']).toEqual(['error', { gamut: 'p3' }]);
-  expect(result['color-mix/min-contrast']).toBe('warn');
-  expect(result['a11y/min-contrast']).toBe('off');
-  expect(JSON.stringify(rules)).toBe(before);
+  const parsed = await lint(source, {
+    'core/max-gamut': ['error', { gamut: 'srgb' }],
+  });
+  expect(parsed.config.lint.rules['color-mix/max-gamut']).toBeUndefined();
+  await expect(
+    lint(source, {
+      'color-mix/max-gamut': ['error', { gamut: 'srgb' }],
+    }),
+  ).rejects.toThrow('Color brand is outside srgb gamut');
+});
+
+test('recipe contrast leaves explicitly configured fallback checks enabled', async () => {
+  const source = {
+    derived: { ...mix({ colors: [{ color: black }] }), $value: white },
+    foreground: { $type: 'color', $value: '{derived}' },
+    background: { $type: 'color', $value: white },
+  };
+  const pair = { foreground: 'foreground', background: 'background' };
+  const logger = new DiagnosticLogger();
+  await expect(
+    lint(
+      source,
+      {
+        'color-mix/min-contrast': ['error', { pairs: [pair] }],
+        'a11y/min-contrast': ['error', { pairs: [pair] }],
+      },
+      logger,
+    ),
+  ).rejects.toThrow('Pair 1 failed');
+  expect(
+    logger.errors.some((entry) => entry.label === 'a11y/min-contrast'),
+  ).toBe(true);
+  expect(
+    logger.errors.some((entry) => entry.label === 'color-mix/min-contrast'),
+  ).toBe(false);
 });

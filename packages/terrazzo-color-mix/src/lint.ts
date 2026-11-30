@@ -1,16 +1,14 @@
 import type { AnyNode, ObjectNode, ValueNode } from '@humanwhocodes/momoa';
 import { getObjMember } from '@terrazzo/json-schema-tools';
-import {
-  RECOMMENDED_CONFIG,
-  type ColorTokenNormalized,
-  type ColorValueNormalized,
-  type Config,
-  type LintReportDescriptor,
-  type LintRule,
-  type LintRuleContext,
-  type Plugin,
-  type TokenNormalized,
-  type TokenNormalizedSet,
+import type {
+  ColorTokenNormalized,
+  ColorValueNormalized,
+  LintReportDescriptor,
+  LintRule,
+  LintRuleContext,
+  Plugin,
+  TokenNormalized,
+  TokenNormalizedSet,
 } from '@terrazzo/parser';
 import { COLOR_SPACE, tokenToColor } from '@terrazzo/token-tools';
 import { to } from 'colorjs.io/fn';
@@ -21,7 +19,6 @@ import { COLOR_MIX_EXTENSION, ColorMixValueSchema } from './schema.js';
 type RuleOptions = Record<string, unknown>;
 type Rule = LintRule<string, RuleOptions>;
 type RuleContext = Readonly<LintRuleContext<string, RuleOptions>>;
-type LintRules = NonNullable<NonNullable<Config['lint']>['rules']>;
 interface LintSupport {
   config: NonNullable<Plugin['config']>;
   rules: NonNullable<Plugin['lint']>;
@@ -33,24 +30,6 @@ const colorRules = {
   'core/max-gamut': 'color-mix/max-gamut',
   'a11y/min-contrast': 'color-mix/min-contrast',
 } as const;
-
-/** Extend the configured color rules to recipes, retaining Terrazzo's defaults. */
-export function colorMixLintRules(rules: LintRules = {}): LintRules {
-  const result: LintRules = {
-    ...RECOMMENDED_CONFIG,
-    'color-mix/valid-recipe': 'error',
-    ...rules,
-  };
-  for (const [coreID, recipeID] of Object.entries(colorRules)) {
-    if (!Object.hasOwn(rules, recipeID) && result[coreID] !== undefined)
-      result[recipeID] = result[coreID];
-  }
-  // Contrast has one effective result: evaluating the fallback as well can reject
-  // a pair that meets the requirement once its recipe is applied.
-  if (Object.hasOwn(result, 'a11y/min-contrast'))
-    result['a11y/min-contrast'] = 'off';
-  return result;
-}
 
 function member(node: AnyNode | undefined, key: string): ValueNode | undefined {
   return node?.type === 'Object' ? getObjMember(node, key) : undefined;

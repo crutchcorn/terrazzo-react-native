@@ -18,9 +18,10 @@
   with valid `$value` fallbacks. Preserve core validation and verify references
   through unmodified Terrazzo. A token's own recipe overrides its fallback alias;
   follow immediate alias links so intermediate recipes are preserved.
-- Recipe linting uses Terrazzo's public rule objects and `colorMixLintRules()`
-  to mirror color policy settings. Keep lint projections separate from parsed
-  source data. Read `docs/color-mix-linting.md` before changing that contract.
+- Enable recipe lint rules directly in `lint.rules`; each `color-mix/*` rule has
+  independent settings. Reuse Terrazzo's public rule objects without modifying
+  core settings or parsed data. Read `docs/color-mix-linting.md` before changing
+  that contract.
 - Scope additions to concrete requirements. Read `docs/workspace.md` for supported
   token conversions, unit semantics, font handling, and native API requirements.
   Update usage docs and examples when expanding that contract.

@@ -44,7 +44,8 @@ dependencies. There is no Nx Cloud requirement.
 
 ## Editing tokens and the plugin
 
-Edit `examples/expo/tokens.json`, then run `pnpm tokens`. Metro reloads when the
+Edit `examples/expo/tokens.json` (dark-theme overrides live in
+`tokens.dark.json`), then run `pnpm tokens`. Metro reloads when the
 generated module changes. If you edit the plugin, the same command rebuilds it
 before generating. The initial scaffold uses explicit regeneration; it doesn't
 run a second watcher alongside Expo.

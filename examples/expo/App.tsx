@@ -1,7 +1,17 @@
-import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { tokens } from './src/generated/tokens';
+import {
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useColorScheme,
+  View,
+} from 'react-native';
+import { contexts, tokens } from './src/generated/tokens';
 
 export default function App() {
+  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
+  const styles = themedStyles[scheme];
+  const theme = contexts[scheme];
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <View style={styles.intro}>
@@ -31,7 +41,7 @@ export default function App() {
           <View style={styles.sampleLabel}>
             <Text style={styles.body}>color.accent</Text>
             <Text selectable style={styles.tokenValue}>
-              {tokens['color.accent']}
+              {theme['color.accent']}
             </Text>
           </View>
         </View>
@@ -62,90 +72,99 @@ const fontFamily = Platform.select({
   default: 'system-ui',
 });
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: tokens['color.canvas'] },
-  content: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    padding: tokens['space.page'],
-    paddingVertical: 64,
-    gap: tokens['space.large'],
-    width: '100%',
-    maxWidth: 640,
-    alignSelf: 'center',
-  },
-  intro: { gap: tokens['space.medium'] },
-  eyebrow: {
-    ...tokens['typography.label'],
-    fontFamily,
-    color: tokens['color.accent'],
-    fontWeight: '700',
-    letterSpacing: 1.5,
-  },
-  title: {
-    ...tokens['typography.title'],
-    fontFamily,
-    color: tokens['color.ink'],
-  },
-  description: {
-    ...tokens['typography.body'],
-    fontFamily,
-    color: tokens['color.muted'],
-  },
-  card: {
-    ...tokens['border.card'],
-    ...tokens['shadow.card'],
-    backgroundColor: tokens['color.surface'],
-    padding: tokens['space.large'],
-    borderRadius: tokens['radius.card'],
-    gap: tokens['space.medium'],
-  },
-  cardTitle: {
-    ...tokens['typography.heading'],
-    fontFamily,
-    color: tokens['color.ink'],
-  },
-  body: {
-    ...tokens['typography.body'],
-    fontFamily,
-    color: tokens['color.ink'],
-  },
-  sample: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: tokens['space.medium'],
-    flexWrap: 'wrap',
-  },
-  swatch: {
-    width: 48,
-    height: 48,
-    backgroundColor: tokens['color.accent'],
-    borderRadius: tokens['space.small'],
-  },
-  sampleLabel: { flexShrink: 1 },
-  tokenValue: {
-    ...tokens['typography.label'],
-    fontFamily,
-    color: tokens['color.muted'],
-  },
-  gradientCard: {
-    ...tokens['gradient.surface'],
-    ...tokens['border.card'],
-    padding: tokens['space.large'],
-    borderRadius: tokens['radius.card'],
-    gap: tokens['space.medium'],
-  },
-  insetPanel: {
-    ...tokens['shadow.inset'],
-    ...tokens['border.sample'],
-    padding: tokens['space.medium'],
-    borderRadius: tokens['space.small'],
-    backgroundColor: tokens['color.surface'],
-  },
-  footer: {
-    ...tokens['typography.label'],
-    fontFamily,
-    color: tokens['color.ink'],
-    opacity: tokens['opacity.subtle'],
-  },
-});
+// Tokens that differ between the light and dark resolver contexts.
+type Theme = (typeof contexts)[keyof typeof contexts];
+
+const createStyles = (theme: Theme) =>
+  StyleSheet.create({
+    screen: { flex: 1, backgroundColor: theme['color.canvas'] },
+    content: {
+      flexGrow: 1,
+      justifyContent: 'center',
+      padding: tokens['space.page'],
+      paddingVertical: 64,
+      gap: tokens['space.large'],
+      width: '100%',
+      maxWidth: 640,
+      alignSelf: 'center',
+    },
+    intro: { gap: tokens['space.medium'] },
+    eyebrow: {
+      ...tokens['typography.label'],
+      fontFamily,
+      color: theme['color.accent'],
+      fontWeight: '700',
+      letterSpacing: 1.5,
+    },
+    title: {
+      ...tokens['typography.title'],
+      fontFamily,
+      color: theme['color.ink'],
+    },
+    description: {
+      ...tokens['typography.body'],
+      fontFamily,
+      color: theme['color.muted'],
+    },
+    card: {
+      ...theme['border.card'],
+      ...theme['shadow.card'],
+      backgroundColor: theme['color.surface'],
+      padding: tokens['space.large'],
+      borderRadius: tokens['radius.card'],
+      gap: tokens['space.medium'],
+    },
+    cardTitle: {
+      ...tokens['typography.heading'],
+      fontFamily,
+      color: theme['color.ink'],
+    },
+    body: {
+      ...tokens['typography.body'],
+      fontFamily,
+      color: theme['color.ink'],
+    },
+    sample: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: tokens['space.medium'],
+      flexWrap: 'wrap',
+    },
+    swatch: {
+      width: 48,
+      height: 48,
+      backgroundColor: theme['color.accent'],
+      borderRadius: tokens['space.small'],
+    },
+    sampleLabel: { flexShrink: 1 },
+    tokenValue: {
+      ...tokens['typography.label'],
+      fontFamily,
+      color: theme['color.muted'],
+    },
+    gradientCard: {
+      ...theme['gradient.surface'],
+      ...theme['border.card'],
+      padding: tokens['space.large'],
+      borderRadius: tokens['radius.card'],
+      gap: tokens['space.medium'],
+    },
+    insetPanel: {
+      ...theme['shadow.inset'],
+      ...theme['border.sample'],
+      padding: tokens['space.medium'],
+      borderRadius: tokens['space.small'],
+      backgroundColor: theme['color.surface'],
+    },
+    footer: {
+      ...tokens['typography.label'],
+      fontFamily,
+      color: theme['color.ink'],
+      opacity: tokens['opacity.subtle'],
+    },
+  });
+
+const themedStyles = {
+  light: createStyles(contexts.light),
+  dark: createStyles(contexts.dark),
+};

@@ -6,18 +6,21 @@ import {
 import { createColorResolver } from './resolve.js';
 import { COLOR_MIX_EXTENSION } from './schema.js';
 
-/** Use as @terrazzo/plugin-css's transform option for the default context. */
+export { default as liveColorMixCSS } from './live-css.js';
+
+/**
+ * Use as @terrazzo/plugin-css's transform option to write each recipe's computed
+ * color. With `permutations`, each resolver context evaluates its own recipes.
+ */
 export default function colorMixCSS(
   token: TokenNormalized,
   options: TransformCSSValueOptions,
 ): TokenTransformed['value'] | undefined {
-  if (
-    options.permutation.tzMode !== '*' ||
-    Object.keys(options.permutation).length !== 1 ||
-    Object.keys(token.mode).some((mode) => mode !== '.')
-  ) {
+  // Legacy modes reuse the default token set for every mode, so a recipe would
+  // silently compute its default value everywhere. Resolver permutations don't.
+  if (Object.keys(token.mode).some((mode) => mode !== '.')) {
     throw new Error(
-      'terrazzo-color-mix/css supports only the default context; CSS permutations and alternate modes are not supported.',
+      'terrazzo-color-mix/css does not support alternate legacy modes; use resolver contexts with CSS permutations or liveColorMixCSS.',
     );
   }
   if (

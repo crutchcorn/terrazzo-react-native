@@ -1,0 +1,33 @@
+{
+  "color": {
+    "$type": "color",
+    "canvas": {
+      "$value": { "colorSpace": "oklch", "components": [0.18, 0.012, 160] }
+    },
+    "surface": {
+      "$value": { "colorSpace": "oklch", "components": [0.23, 0.014, 160] }
+    },
+    "ink": {
+      "$value": { "colorSpace": "oklch", "components": [0.95, 0.01, 160] }
+    },
+    "muted": {
+      "$value": { "colorSpace": "oklch", "components": [0.78, 0.015, 160] }
+    },
+    "accent": {
+      "$value": { "colorSpace": "oklch", "components": [0.8, 0.09, 160] }
+    },
+    "border": {
+      "$value": { "colorSpace": "oklch", "components": [0.4, 0.03, 160] },
+      "$extensions": {
+        "terrazzo-color-mix": {
+          "colorSpace": "oklch",
+          "colors": [{ "color": "{color.accent}" }],
+          "adjust": {
+            "lightness": { "multiply": 0, "add": 0.4 },
+            "chroma": { "multiply": 0.3333333333333333 }
+          }
+        }
+      }
+    }
+  }
+}

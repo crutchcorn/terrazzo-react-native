@@ -12,11 +12,17 @@ const colorSpace = v.custom<ColorSpace>(
   (value) => typeof value === 'string' && Object.hasOwn(COLOR_SPACE, value),
   'Expected a supported color space.',
 );
-const channel = v.nullable(finiteNumber);
+// Inline channels and alpha may reference number tokens, so a recipe can build a
+// color from a scale (for example, a lightness step, a chroma step, and a hue).
+const channel = v.nullable(numberOrReference);
+const alpha = v.union([
+  v.pipe(finiteNumber, v.minValue(0), v.maxValue(1)),
+  reference,
+]);
 const color = v.looseObject({
   colorSpace,
   components: v.tuple([channel, channel, channel]),
-  alpha: v.optional(v.pipe(finiteNumber, v.minValue(0), v.maxValue(1)), 1),
+  alpha: v.optional(alpha, 1),
 });
 const adjustment = v.object({
   multiply: v.optional(numberOrReference),
@@ -54,6 +60,10 @@ export const ColorMixValueSchema = v.object({
 
 export type ColorMixValue = v.InferInput<typeof ColorMixValueSchema>;
 export type ColorAdjustment = v.InferOutput<typeof adjustment>;
+/** An inline recipe input, whose channels and alpha may reference number tokens. */
+export type ColorMixInput = v.InferInput<typeof color>;
+/** An inline input after schema defaults are applied. */
+export type ParsedColorMixInput = v.InferOutput<typeof color>;
 
 export interface ColorMixToken extends ColorToken {
   $extensions: Record<string, unknown> & {

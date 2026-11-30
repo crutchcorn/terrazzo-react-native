@@ -27,8 +27,9 @@ run directly, but doing so bypasses Nx's prerequisite ordering.
 ## Conversion contract
 
 The plugin uses Terrazzo's [plugin API](https://terrazzo.app/docs/reference/plugin-api/).
-In `transform`, it reads normalized tokens for the default context, converts each
-resolved token, and registers a `react-native` transform. In `build`, it collects those
+In `transform`, it reads normalized tokens for the default context and for each
+configured context (`resolver.apply(input)`), converts each resolved token, and
+registers a `react-native` transform for that input. In `build`, it collects those
 transforms and uses `outputFile` to emit `tokens.ts` beneath the configured output
 directory. Terrazzo owns parsing, validation, alias resolution, and file writes.
 
@@ -57,10 +58,17 @@ font preferences. Within typography, em letter spacing and dimension line height
 use that token's converted font size. Other em dimensions, including em font
 sizes, are rejected because the required parent font size is unavailable.
 
-This plugin emits only the default resolver context; it doesn't generate themes
-or alternate mode outputs. Duration, cubic Bézier, transition, boolean, string,
-and link tokens have no direct native style mapping and are rejected. Use
-Terrazzo's `ignore.tokens` to exclude tokens outside the native output's scope.
+The `contexts` option names resolver inputs to generate beside the default
+tokens. The module then also exports `contexts`, where every context holds the
+same keys: the tokens whose value differs from the default in any configured
+context. A token defined in only some contexts is rejected, because Terrazzo
+stores transforms only for tokens in the default context. Alternate legacy modes
+are not emitted. Duration, cubic Bézier, transition, boolean, string,
+and link tokens have no direct native style mapping and are rejected unless
+`unsupported: 'skip'` leaves them out. `include` and `exclude` choose tokens by
+ID for this output only, so a shared token source can carry web-only tokens
+without Terrazzo's global `ignore.tokens`. Filtered tokens still take part in
+alias resolution.
 
 ### Color conversion
 
@@ -90,13 +98,18 @@ which serves only as a fallback on that token. For ordinary aliases, it follows
 the immediate `aliasChain` entry so recipes on intermediate tokens are not lost.
 Recipe references and alias links share cycle detection and per-build caching.
 
-The producer reads the original hook `tokens` to retain extension metadata and
-alias provenance; Terrazzo 2.11.0's `resolver.apply({})` drops those fields. Neither
-plugin mutates the parsed source. Participating consumers use computed transforms
+The producer uses the hook's `tokens` for the default context and
+`resolver.apply(input)` for other enumerated contexts. DTCG resolver files retain
+extension metadata and alias provenance in those context sets. Terrazzo 2.11.0's
+synthetic resolver for ordinary token files omits those fields, so the hook's
+original tokens are needed for their default output. Neither plugin mutates the
+parsed source. Participating consumers use computed transforms
 for colors and composite color references; unrelated output plugins and builds
 without the producer use the valid `$value` fallbacks. Core parsing and fallback
 validation remain unchanged. No dependency patch or preprocessing step is used.
 The extension mechanism is DTCG-compatible; the recipe schema is package specific.
+See [using resolver contexts](resolvers.md) for downstream configuration and
+theme consumption.
 
 Enable `color-mix/*` rules directly in `lint.rules` for recipe validation and
 color policies on inline inputs and computed results. Each rule has independent
@@ -121,12 +134,12 @@ include/exclude handling, and non-color transforms in the official CSS plugin.
 The adapter returns `undefined` for other tokens so custom transforms can compose
 with it. Both CSS generation and the producer remain free of source mutations.
 
-Default output retains the recipe metadata needed by the resolver. CSS
-permutations use `resolver.apply()`, which drops extension metadata in Terrazzo
-2.11. Legacy alternate modes would need per-context recipe evaluation. The
-adapter rejects both configurations explicitly instead of emitting fallback or
-default-context colors for them. This follows the current default-context
-contract of the shared producer and native output.
+CSS permutations pass each context's token set from `resolver.apply()`, which
+keeps extension metadata in Terrazzo 2.11, including recipes a context overrides.
+The adapter evaluates recipes with that set. Legacy alternate modes reuse the
+default token set for every mode, so the adapter rejects them instead of writing
+default-context colors under each mode's selector. `liveColorMixCSS` evaluates
+nothing at build time and works with both.
 
 `pnpm exec nx build css-example` builds the package and generates
 `examples/css/dist/tokens.css`. The example declares its own CLI, parser, CSS

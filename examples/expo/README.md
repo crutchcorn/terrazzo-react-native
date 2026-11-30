@@ -7,11 +7,21 @@ using the same screen.
 After [workspace setup](../../CONTRIBUTING.md), run `pnpm dev` from the repository
 root and scan the QR code in Expo Go. Use `pnpm dev:web` for a browser preview.
 
-Edit `tokens.json` and run `pnpm tokens` from the root to regenerate the module.
+Edit `tokens.json` (or `tokens.dark.json` for the dark theme) and run
+`pnpm tokens` from the root to regenerate the module.
 The screen demonstrates an OKLCH accent converted to sRGB, rem spacing,
 typography with aliases and line-height multipliers, solid and dashed borders,
 layered outset shadows, an inset shadow, and a gradient. The token module is
 generated before development or builds and is not committed.
+
+The screen follows the device's light or dark appearance. `tokens.resolver.json`
+is a DTCG resolver: `tokens.json` is its foundation, and a `theme` modifier's dark
+context replaces the base colors and the border recipe from `tokens.dark.json`.
+`reactNative({ contexts })` generates both themes; the module's `contexts.light`
+and `contexts.dark` hold every token that differs between them, including the
+tint, gradient, and shadows that recipes and aliases derive from the replaced
+colors. `App.tsx` builds one `StyleSheet` per theme from those values and picks
+one with `useColorScheme()`.
 
 `terrazzo.config.ts` registers `colorMix()` before `reactNative()`. The border,
 tint, and shadow colors are normal color tokens with structured recipes in

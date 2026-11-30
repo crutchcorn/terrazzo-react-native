@@ -32,6 +32,7 @@
     "@terrazzo/cli": "2.11.0",
     "@types/react": "~19.3.0",
     "terrazzo-react-native": "workspace:*",
+    "terrazzo-color-mix": "workspace:*",
     "typescript": "6.0.3"
   },
   "nx": {

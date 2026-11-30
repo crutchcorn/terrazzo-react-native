@@ -57,7 +57,7 @@ function dimension(
   }
 }
 
-function color(value: ColorValueNormalized): string {
+export function color(value: ColorValueNormalized): string {
   const source = tokenToColor(value);
   const srgb = to(source, 'srgb', { inGamut: { method: 'css' } });
   return serialize(srgb, { format: 'hex', collapse: false, alpha: true });

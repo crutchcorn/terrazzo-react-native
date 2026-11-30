@@ -1,0 +1,61 @@
+import type { AliasValue, ColorSpace } from '@terrazzo/parser';
+import { COLOR_SPACE } from '@terrazzo/token-tools';
+import * as v from 'valibot';
+
+const reference = v.custom<AliasValue>(
+  (value) => typeof value === 'string' && /^\{[^{}]+\}$/.test(value),
+  'Expected a {token.reference}.',
+);
+const finiteNumber = v.pipe(v.number(), v.finite());
+const numberOrReference = v.union([finiteNumber, reference]);
+const colorSpace = v.custom<ColorSpace>(
+  (value) => typeof value === 'string' && Object.hasOwn(COLOR_SPACE, value),
+  'Expected a supported color space.',
+);
+const channel = v.nullable(finiteNumber);
+const color = v.object({
+  colorSpace,
+  components: v.tuple([channel, channel, channel]),
+  alpha: v.optional(v.pipe(finiteNumber, v.minValue(0), v.maxValue(1)), 1),
+});
+const adjustment = v.object({
+  multiply: v.optional(numberOrReference),
+  add: v.optional(numberOrReference),
+});
+
+/** Structured source format for the custom color-mix token type. */
+export const ColorMixValueSchema = v.object({
+  colorSpace: v.optional(colorSpace, 'oklch'),
+  colors: v.pipe(
+    v.array(
+      v.object({
+        color: v.union([reference, color]),
+        weight: v.optional(numberOrReference, 1),
+      }),
+    ),
+    v.minLength(1),
+    v.maxLength(2),
+  ),
+  hue: v.optional(
+    v.picklist(['shorter', 'longer', 'increasing', 'decreasing', 'raw']),
+    'shorter',
+  ),
+  adjust: v.optional(
+    v.object({
+      lightness: v.optional(adjustment),
+      chroma: v.optional(adjustment),
+      hue: v.optional(adjustment),
+      alpha: v.optional(adjustment),
+    }),
+  ),
+});
+
+export type ColorMixValue = v.InferInput<typeof ColorMixValueSchema>;
+export type ColorAdjustment = v.InferOutput<typeof adjustment>;
+
+export interface ColorMixToken {
+  $type: 'color-mix';
+  $value: ColorMixValue;
+  $description?: string;
+  $extensions?: Record<string, unknown>;
+}

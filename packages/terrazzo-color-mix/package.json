@@ -1,0 +1,45 @@
+{
+  "name": "terrazzo-color-mix",
+  "version": "0.0.0",
+  "description": "Structured color-mix token type and Terrazzo plugin",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/crutchcorn/terrazzo-react-native.git",
+    "directory": "packages/terrazzo-color-mix"
+  },
+  "homepage": "https://github.com/crutchcorn/terrazzo-react-native/tree/main/packages/terrazzo-color-mix#readme",
+  "bugs": {
+    "url": "https://github.com/crutchcorn/terrazzo-react-native/issues"
+  },
+  "type": "module",
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "sideEffects": false,
+  "scripts": {
+    "build": "node --input-type=module -e \"import { rmSync } from 'node:fs'; rmSync('dist', { recursive: true, force: true });\" && tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "prepack": "pnpm build"
+  },
+  "peerDependencies": {
+    "@terrazzo/parser": "2.11.0"
+  },
+  "dependencies": {
+    "@terrazzo/token-tools": "2.11.0",
+    "colorjs.io": "0.7.1",
+    "valibot": "1.5.0"
+  },
+  "devDependencies": {
+    "@terrazzo/parser": "2.11.0",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

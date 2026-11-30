@@ -21,15 +21,15 @@ same example in a browser.
 
 | Command             | Purpose                                                               |
 | ------------------- | --------------------------------------------------------------------- |
-| `pnpm dev`          | Build the plugin, generate tokens, and start Expo Go development      |
-| `pnpm dev:web`      | Build the plugin, generate tokens, and start the web preview          |
-| `pnpm tokens`       | Build the plugin and regenerate the example's token module            |
-| `pnpm build`        | Build the plugin and export the example for iOS, Android, and web     |
+| `pnpm dev`          | Build the packages, generate tokens, and start Expo Go development    |
+| `pnpm dev:web`      | Build the packages, generate tokens, and start the web preview        |
+| `pnpm tokens`       | Build the packages and regenerate the example's token module          |
+| `pnpm build`        | Build the packages and export the example for iOS, Android, and web   |
 | `pnpm typecheck`    | Check the plugin and example, generating required inputs first        |
 | `pnpm lint`         | Run shared ESLint checks                                              |
 | `pnpm format`       | Format maintained files with Prettier                                 |
 | `pnpm format:check` | Check formatting                                                      |
-| `pnpm test`         | Run the plugin's Vitest integration tests                             |
+| `pnpm test`         | Run the packages' Vitest integration and color-math tests             |
 | `pnpm knip`         | Check unused files, exports, and dependencies                         |
 | `pnpm check`        | Run formatting, linting, types, tests, unused-code checks, and builds |
 
@@ -68,3 +68,9 @@ published. Check package contents with `pnpm --filter terrazzo-react-native pack
 There is no publish workflow yet. Before adding one, configure and verify npm
 Trusted Publishing with GitHub OIDC, runner and npm CLI compatibility, package
 ownership, and repository/workflow trust bindings.
+
+pnpm automatically applies the [parser compatibility patch](patches/README.md).
+Read that ledger before upgrading Terrazzo. `terrazzo-color-mix` needs this
+registration capability for custom mix tokens used in standard color fields.
+The patch must be applied by any downstream consumer until equivalent support is
+available upstream; don't publish packages assuming it travels with them.

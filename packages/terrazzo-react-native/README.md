@@ -46,6 +46,19 @@ const styles = StyleSheet.create({
 Scalar tokens produce primitive values. Typography, border, shadow, and gradient
 tokens produce style objects to spread into `StyleSheet.create`.
 
+For structured color mixes and OKLCH equations, register
+[`terrazzo-color-mix`](../terrazzo-color-mix/README.md) alongside this plugin:
+
+```ts
+plugins: [colorMix(), reactNative()];
+```
+
+The optional producer owns the custom `$type: "color-mix"` schema and evaluation.
+This plugin reads its shared transforms and propagates computed colors through
+aliases, borders, shadows, and gradients. It has no runtime dependency on the
+producer; installation alone doesn't activate it. Mix references in color fields
+require the [Terrazzo parser patch](../../patches/README.md) used by this workspace.
+
 | Token         | Generated value                                                       |
 | ------------- | --------------------------------------------------------------------- |
 | `color`       | sRGB hex with alpha, converted from Terrazzo's supported color spaces |

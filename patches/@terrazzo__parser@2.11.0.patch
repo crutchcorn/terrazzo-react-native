@@ -1,0 +1,71 @@
+diff --git a/dist/parse/process.js b/dist/parse/process.js
+index 94da2798559ef790692a15c8eb78fb3c41ff673f..27a59b449acde915b2245ba033604708e1ff56f7 100644
+--- a/dist/parse/process.js
++++ b/dist/parse/process.js
+@@ -203,7 +203,8 @@ export function processTokens(rootSource, { config, logger, sourceByFilename, re
+     // 3c. DTCG alias resolution
+     // Unlike $refs which can be resolved as we go, these can’t happen until the final, flattened set
+     if (shouldResolveAliases) {
+-        resolveAliases(tokens, { logger, sources: sourceByFilename, refMap });
++        const tokenTypes = Object.assign({}, ...config.plugins.map((plugin) => plugin.tokenTypes ?? {}));
++        resolveAliases(tokens, { logger, sources: sourceByFilename, refMap, tokenTypes });
+         logger.debug({
+             ...entry,
+             message: 'Parsing: 2nd pass',
+diff --git a/dist/parse/token.d.ts b/dist/parse/token.d.ts
+index 04e81f8a7857e3d9b73e027642fc0c2935de369e..5f8eb11e202c1d04dcc165e7bb379b27b747cfea 100644
+--- a/dist/parse/token.d.ts
++++ b/dist/parse/token.d.ts
+@@ -62,5 +62,6 @@ export declare function resolveAliases(tokens: TokenNormalizedSet, { logger, ref
+     logger: Logger;
+     refMap: RefMap;
+     sources: Record<string, InputSourceWithDocument>;
++    tokenTypes?: Record<string, string>;
+ }): void;
+ //# sourceMappingURL=token.d.ts.map
+\ No newline at end of file
+diff --git a/dist/parse/token.js b/dist/parse/token.js
+index a3e81e82188d3cd684da1f31bcf03d03249f89e3..21a596ae32748450e64d37509864f6c05baa79ed 100644
+--- a/dist/parse/token.js
++++ b/dist/parse/token.js
+@@ -384,7 +384,17 @@ const EXPECTED_NESTED_ALIAS = {
+ /**
+  * Resolve DTCG aliases, $extends, and $ref
+  */
+-export function resolveAliases(tokens, { logger, refMap, sources, }) {
++export function resolveAliases(tokens, { logger, refMap, sources, tokenTypes = {}, }) {
++    function isCompatibleType(actual, expected) {
++        const visited = new Set();
++        while (actual && !visited.has(actual)) {
++            if (expected.includes(actual)) return true;
++            if (isValidDTCGType(actual) || ['boolean', 'string', 'link'].includes(actual)) return false;
++            visited.add(actual);
++            actual = tokenTypes[actual];
++        }
++        return false;
++    }
+     for (const token of Object.values(tokens)) {
+         const aliasEntry = {
+             group: 'parser',
+@@ -462,7 +472,7 @@ export function resolveAliases(tokens, { logger, refMap, sources, }) {
+                 }
+                 const refChain = [];
+                 const resolvedID = resolveInner(value, refChain);
+-                if (expectedTypes?.length && !expectedTypes.includes(tokens[resolvedID].$type)) {
++                if (expectedTypes?.length && !isCompatibleType(tokens[resolvedID].$type, expectedTypes)) {
+                     logger.error({
+                         ...aliasEntry,
+                         message: `Cannot alias to $type "${tokens[resolvedID].$type}" from $type "${expectedTypes.join(' / ')}".`,
+diff --git a/dist/types.d.ts b/dist/types.d.ts
+index 29fc76cc9d5fe9e4b6657fd3020212e77f858521..8359a974b3d95b26e6a120ad2816414d20528e12 100644
+--- a/dist/types.d.ts
++++ b/dist/types.d.ts
+@@ -266,6 +266,8 @@ export interface ParseOptions {
+ }
+ export interface Plugin {
+     name: string;
++    /** Custom token types and their compatible base types for alias validation. */
++    tokenTypes?: Record<string, string>;
+     /** Read config, and optionally modify */
+     config?(config: ConfigInit, context: PluginHookContext): void | ConfigInit | undefined;
+     /**

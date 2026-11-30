@@ -1,7 +1,8 @@
 # Workspace and token pipeline
 
-The reusable package is `packages/terrazzo-react-native`. It builds an ESM Terrazzo
-plugin with TypeScript declarations. `examples/expo` is a private workspace
+`packages/terrazzo-react-native` builds an ESM Terrazzo output plugin with
+TypeScript declarations. `packages/terrazzo-color-mix` owns an independent custom
+token type, validation schema, and color producer. `examples/expo` is a private workspace
 consumer that imports the package's public API in its Terrazzo configuration.
 Keeping the example in the workspace lets package and consumer changes be checked
 together without publishing prereleases.
@@ -11,7 +12,7 @@ together without publishing prereleases.
 The example declares `terrazzo-react-native` as a `workspace:*` development
 dependency. Nx reads that edge from pnpm and uses this task order:
 
-1. Build the plugin into its package-local `dist` directory.
+1. Build the packages into their package-local `dist` directories.
 2. Run `tz build` in the example, writing `src/generated/tokens.ts`.
 3. Start Expo, check the example's types, or export its bundles.
 
@@ -24,8 +25,8 @@ run directly, but doing so bypasses Nx's prerequisite ordering.
 ## Conversion contract
 
 The plugin uses Terrazzo's [plugin API](https://terrazzo.app/docs/reference/plugin-api/).
-In `transform`, it applies the resolver's default input, converts each resolved
-token, and registers a `react-native` transform. In `build`, it collects those
+In `transform`, it reads normalized tokens for the default context, converts each
+resolved token, and registers a `react-native` transform. In `build`, it collects those
 transforms and uses `outputFile` to emit `tokens.ts` beneath the configured output
 directory. Terrazzo owns parsing, validation, alias resolution, and file writes.
 
@@ -74,6 +75,15 @@ reduces out-of-gamut chroma rather than simply clipping channels. Components and
 alpha are quantized to 8-bit hex values. Color.js handles missing components using
 its color-space conversion semantics. Conversion runs during generation; the
 generated module imports neither library. See [Color.js gamut mapping](https://colorjs.io/docs/gamut-mapping).
+
+Structured mixes are owned by the separate
+[`terrazzo-color-mix` package](../packages/terrazzo-color-mix/README.md). Its producer
+publishes full-precision color transforms before the native consumer runs. The
+native plugin queries that format without importing or detecting the optional
+package. Terrazzo's original alias provenance identifies color references in
+composites; the adapter replaces those values without mutating parser-owned data.
+The [parser patch](../patches/README.md) registers custom-to-base type compatibility
+before alias validation. This is a project extension, not a new DTCG standard type.
 
 ### Typography and borders
 

@@ -1,5 +1,7 @@
 import type { Plugin } from '@terrazzo/parser';
-import { convertToken, type ReactNativeOptions } from './convert.js';
+import { parseColor } from '@terrazzo/token-tools';
+import { color, convertToken, type ReactNativeOptions } from './convert.js';
+import { applyColorOverrides } from './color-overrides.js';
 
 export type { ReactNativeOptions } from './convert.js';
 
@@ -15,10 +17,25 @@ export default function reactNative(options: ReactNativeOptions = {}): Plugin {
   const conversionOptions = { rootFontSize, gradientAngle };
   return {
     name: 'terrazzo-react-native',
-    transform({ resolver, setTransform }) {
-      const tokens = resolver.apply({});
+    transform({ tokens, setTransform, getTransforms }) {
+      // Optional plugin protocol; no dependency lookup or runtime import is needed.
+      const colorTransforms = getTransforms({
+        format: 'terrazzo-color-mix',
+        input: {},
+      });
+      const colorValues = colorTransforms.map((transform) => {
+        if (typeof transform.value !== 'string')
+          throw new Error('Expected a CSS color from terrazzo-color-mix.');
+        const value = parseColor(transform.value);
+        return [transform.token.id, value] as const;
+      });
+      const colors = new Map(colorValues);
       for (const [id, token] of Object.entries(tokens)) {
-        const converted = convertToken(token, conversionOptions);
+        const override = colors.get(id);
+        const resolved = applyColorOverrides(token, tokens, colors);
+        const converted = override
+          ? color(override)
+          : convertToken(resolved, conversionOptions);
         const value = JSON.stringify(converted);
         setTransform(id, { format, value, input: {} });
       }

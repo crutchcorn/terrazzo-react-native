@@ -1,17 +1,190 @@
-import { build, defineConfig, parse } from '@terrazzo/parser';
+import { build, defineConfig, parse, type Plugin } from '@terrazzo/parser';
+import colorMix, {
+  type ColorMixToken,
+  type ColorMixValue,
+} from 'terrazzo-color-mix';
 import ts from 'typescript';
 import { expect, test } from 'vitest';
 import reactNative, { type ReactNativeOptions } from './index.js';
 
 type TokenSource = Record<string, unknown>;
 
+test('resolves ordinary OKLCH aliases through the standard parser', async () => {
+  const tokens = await importTokens({
+    base: {
+      $type: 'color',
+      $value: { colorSpace: 'oklch', components: [0.5, 0, 160], alpha: 0.5 },
+    },
+    semantic: { $type: 'color', $value: '{base}' },
+    component: { $type: 'color', $value: '{semantic}' },
+  });
+  expect(tokens.component).toBe('#63636380');
+});
+
+test('consumes normalized mixes and chained OKLCH adjustments regardless of plugin order', async () => {
+  const tokens = await importTokens(
+    {
+      darker: mixToken({
+        colors: [{ color: '{semantic}' }],
+        adjust: {
+          lightness: { multiply: '{factor}' },
+          alpha: { multiply: 0.5 },
+        },
+      }),
+      lighter: mixToken({
+        colors: [{ color: '{darker}' }],
+        adjust: { lightness: { add: 0.1 } },
+      }),
+      alias: { $value: '{lighter}' },
+      semantic: { $type: 'color', $value: '{base}' },
+      base: {
+        $type: 'color',
+        $value: { colorSpace: 'oklch', components: [0.5, 0, 160], alpha: 0.5 },
+      },
+      factor: { $type: 'number', $value: 0.8 },
+    },
+    {},
+    [colorMix()],
+  );
+  expect(tokens.darker).toBe('#48484840');
+  expect(tokens.lighter).toBe('#63636340');
+  expect(tokens.alias).toBe('#63636340');
+});
+
+test('requires explicit producer registration for custom mix tokens', async () => {
+  const generation = generate({
+    mixed: mixToken({
+      colors: [{ color: { colorSpace: 'srgb', components: [1, 1, 1] } }],
+    }),
+  });
+  await expect(generation).rejects.toThrow('mixed: Token type "color-mix"');
+});
+
+test('uses custom mix references in borders, shadows, gradients, and their aliases', async () => {
+  const tokens = await importTokens(
+    {
+      mixed: mixToken({
+        colorSpace: 'oklch',
+        colors: [
+          { color: '{white}', weight: 0.5 },
+          { color: '{black}', weight: 0.5 },
+        ],
+      }),
+      semantic: { $type: 'color', $value: '{mixed}' },
+      white: {
+        $type: 'color',
+        $value: { colorSpace: 'srgb', components: [1, 1, 1] },
+      },
+      black: {
+        $type: 'color',
+        $value: { colorSpace: 'srgb', components: [0, 0, 0] },
+      },
+      border: {
+        $type: 'border',
+        $value: {
+          color: '{semantic}',
+          width: { value: 1, unit: 'px' },
+          style: 'solid',
+        },
+      },
+      'border-alias': { $type: 'border', $value: '{border}' },
+      shadow: {
+        $type: 'shadow',
+        $value: {
+          color: '{mixed}',
+          offsetX: { value: 0, unit: 'px' },
+          offsetY: { value: 2, unit: 'px' },
+          blur: { value: 4, unit: 'px' },
+          spread: { value: 0, unit: 'px' },
+        },
+      },
+      'shadow-alias': { $type: 'shadow', $value: '{shadow}' },
+      gradient: {
+        $type: 'gradient',
+        $value: [
+          { color: '{mixed}', position: 0 },
+          { color: '{white}', position: 1 },
+        ],
+      },
+      'gradient-alias': { $type: 'gradient', $value: '{gradient}' },
+    },
+    {},
+    [colorMix()],
+  );
+  expect(tokens.mixed).toBe('#636363ff');
+  expect(tokens.semantic).toBe('#636363ff');
+  expect(tokens.border).toEqual({
+    borderColor: '#636363ff',
+    borderWidth: 1,
+    borderStyle: 'solid',
+  });
+  expect(tokens['border-alias']).toEqual(tokens.border);
+  expect(tokens.shadow).toEqual({ boxShadow: '0px 2px 4px 0px #636363ff' });
+  expect(tokens['shadow-alias']).toEqual(tokens.shadow);
+  expect(tokens.gradient).toEqual({
+    backgroundImage: 'linear-gradient(180deg, #636363ff 0%, #ffffffff 100%)',
+  });
+  expect(tokens['gradient-alias']).toEqual(tokens.gradient);
+});
+
+test('preserves premultiplied alpha when mixing with a transparent color', async () => {
+  const tokens = await importTokens(
+    {
+      red: {
+        $type: 'color',
+        $value: { colorSpace: 'srgb', components: [1, 0, 0] },
+      },
+      mixed: mixToken({
+        colors: [
+          { color: '{red}' },
+          { color: { colorSpace: 'srgb', components: [0, 0, 0], alpha: 0 } },
+        ],
+      }),
+    },
+    {},
+    [colorMix()],
+  );
+  expect(tokens.mixed).toBe('#ff000080');
+});
+
+test('performs OKLCH adjustments before native gamut mapping', async () => {
+  const tokens = await importTokens(
+    {
+      base: {
+        $type: 'color',
+        $value: { colorSpace: 'oklch', components: [0.7, 0.3, 160] },
+      },
+      derived: mixToken({
+        colors: [{ color: '{base}' }],
+        adjust: { chroma: { multiply: 0.1 } },
+      }),
+      expected: {
+        $type: 'color',
+        $value: { colorSpace: 'oklch', components: [0.7, 0.03, 160] },
+      },
+    },
+    {},
+    [colorMix()],
+  );
+  expect(tokens.derived).toBe(tokens.expected);
+  expect(tokens.derived).not.toBe(tokens.base);
+});
+
+function mixToken(value: ColorMixValue): ColorMixToken {
+  return { $type: 'color-mix', $value: value };
+}
+
 async function generate(
   source: TokenSource,
   options: ReactNativeOptions = {},
+  plugins: Plugin[] = [],
 ): Promise<string> {
   const filename = new URL('https://example.com/tokens.json');
   const cwd = new URL('./', filename);
-  const config = defineConfig({ plugins: [reactNative(options)] }, { cwd });
+  const config = defineConfig(
+    { plugins: [reactNative(options), ...plugins] },
+    { cwd },
+  );
   const src = JSON.stringify(source);
   const parsed = await parse({ src, filename }, { config });
   const result = await build(parsed.tokens, { ...parsed, config });
@@ -27,8 +200,9 @@ type GeneratedTokens = Record<string, unknown>;
 async function importTokens(
   source: TokenSource,
   options: ReactNativeOptions = {},
+  plugins: Plugin[] = [],
 ): Promise<GeneratedTokens> {
-  const contents = await generate(source, options);
+  const contents = await generate(source, options, plugins);
   const compiled = ts.transpileModule(contents, {
     compilerOptions: { module: ts.ModuleKind.ESNext },
   });

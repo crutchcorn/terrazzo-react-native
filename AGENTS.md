@@ -11,6 +11,11 @@
 - Keep plugin code portable: use Terrazzo's resolver, transform, and outputFile
   hooks rather than reading or writing files inside the plugin. Test conversion
   behavior through the actual Terrazzo parse/build pipeline.
+- `terrazzo-color-mix` owns the structured custom token schema and color math.
+  React Native consumes its shared transform format; keep the producer independent
+  of native styling. Register plugins explicitly instead of detecting dependencies.
+- Read `patches/README.md` before changing parser versions or type compatibility.
+  Preserve core validation and verify mix references through the real parser.
 - Scope additions to concrete requirements. Read `docs/workspace.md` for supported
   token conversions, unit semantics, font handling, and native API requirements.
   Update usage docs and examples when expanding that contract.

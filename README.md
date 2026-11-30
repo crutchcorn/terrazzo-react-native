@@ -5,9 +5,10 @@ Generate typed design tokens for React Native's `StyleSheet.create` with a
 module contains plain values and has no runtime dependencies. Use it in Expo Go
 with React Native's built-in styling API.
 
-This repository is an initial scaffold. The plugin currently supports numbers,
-pixel dimensions, sRGB colors, and aliases to those tokens in the default resolver
-context. Other token types, units, and theme outputs still need implementation.
+The plugin supports colors (including OKLCH and Display P3), numbers, px/rem
+dimensions, font families and weights, typography, borders, stroke styles,
+shadows, gradients, and aliases in the default resolver context. Colors are
+converted to sRGB during generation; the app needs no color conversion library.
 
 The [Expo example](examples/expo) demonstrates the complete path from
 `tokens.json` through Terrazzo to native styles:
@@ -18,9 +19,15 @@ import { tokens } from './src/generated/tokens';
 
 const styles = StyleSheet.create({
   card: {
+    ...tokens['border.card'],
+    ...tokens['shadow.card'],
     backgroundColor: tokens['color.surface'],
     padding: tokens['space.large'],
     borderRadius: tokens['radius.card'],
+  },
+  title: {
+    ...tokens['typography.title'],
+    color: tokens['color.ink'],
   },
 });
 ```
@@ -31,3 +38,6 @@ and scan the QR code in Expo Go. Use `pnpm dev:web` for the browser preview.
 See the [plugin usage](packages/terrazzo-react-native/README.md) and
 [technical documentation](docs/README.md) for the current contract and workspace
 structure. The package has not been published.
+
+The example targets Expo SDK 58. Shadows use React Native's `boxShadow`, and
+gradients use `backgroundImage`; see the [compatibility notes](docs/workspace.md#native-api-compatibility).

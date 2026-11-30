@@ -11,9 +11,9 @@
 - Keep plugin code portable: use Terrazzo's resolver, transform, and outputFile
   hooks rather than reading or writing files inside the plugin. Test conversion
   behavior through the actual Terrazzo parse/build pipeline.
-- Scope additions to concrete requirements. The starter supports numbers, px
-  dimensions, and numeric sRGB colors in the default resolver context. Update
-  usage docs and examples when expanding that contract.
+- Scope additions to concrete requirements. Read `docs/workspace.md` for supported
+  token conversions, unit semantics, font handling, and native API requirements.
+  Update usage docs and examples when expanding that contract.
 - Read `docs/README.md` for maintained technical documentation. Add or update
   evergreen explanations when recurring patterns or constraints change, and keep
   its catalog current.

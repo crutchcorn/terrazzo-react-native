@@ -27,5 +27,9 @@
     "@terrazzo/parser": "2.11.0",
     "typescript": "6.0.3",
     "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "@terrazzo/token-tools": "2.11.0",
+    "colorjs.io": "0.7.1"
   }
 }

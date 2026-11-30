@@ -34,19 +34,84 @@ quoted keys and `as const` for literal TypeScript types. IDs are serialized as
 strings instead of being rewritten into JavaScript identifiers, avoiding naming
 collisions. The output contains no imports or runtime dependencies.
 
-| Token type                             | Initial conversion                                     |
-| -------------------------------------- | ------------------------------------------------------ |
-| `number`                               | JavaScript number                                      |
-| `dimension` with `px`                  | JavaScript number in React Native logical layout units |
-| `color` with numeric `srgb` components | Eight-digit hex string, including alpha                |
-| Alias to a supported token             | Resolved by Terrazzo before conversion                 |
+| Token type                 | Conversion                                                 |
+| -------------------------- | ---------------------------------------------------------- |
+| `number`                   | JavaScript number                                          |
+| `dimension`                | px directly; rem multiplied by `rootFontSize` (default 16) |
+| `color`                    | Eight-digit sRGB hex, including alpha                      |
+| `fontFamily`               | First name in the stack                                    |
+| `fontWeight`               | Terrazzo's normalized numeric weight                       |
+| `strokeStyle`              | Native solid, dashed, or dotted border style               |
+| `typography`               | Text style object                                          |
+| `border`                   | Border style object                                        |
+| `shadow`                   | Style object containing a `boxShadow` string               |
+| `gradient`                 | Style object containing a `backgroundImage` string         |
+| Alias to a supported token | Resolved by Terrazzo before conversion                     |
 
 The px mapping is a design-unit convention, not physical device pixel scaling.
-Components and alpha are quantized to 8-bit color channels. Rem dimensions,
-non-sRGB colors, missing color components, and other token types fail with a token
-ID in the error. This starter emits only the default resolver context; it doesn't
-generate themes or alternate mode outputs. Composite types, additional color
-conversion, relative units, and theming remain future integration work.
+Rem values use an explicit build-time reference size; they don't track runtime
+font preferences. Within typography, em letter spacing and dimension line heights
+use that token's converted font size. Other em dimensions, including em font
+sizes, are rejected because the required parent font size is unavailable.
+
+This plugin emits only the default resolver context; it doesn't generate themes
+or alternate mode outputs. Duration, cubic Bézier, transition, boolean, string,
+and link tokens have no direct native style mapping and are rejected. Use
+Terrazzo's `ignore.tokens` to exclude tokens outside the native output's scope.
+
+### Color conversion
+
+The plugin directly depends on `@terrazzo/token-tools` for its `tokenToColor`
+adapter and `colorjs.io` for conversion and serialization. Reusing Terrazzo's
+adapter preserves its color-space IDs and channel conventions, including HSL,
+OKLCH, Lab, and Display P3, rather than maintaining a second mapping table.
+Color.js already participates in Terrazzo's dependency graph; a separate Culori
+dependency would duplicate that capability.
+
+All colors, including colors nested in borders, shadows, and gradient stops, are
+converted to sRGB using Color.js's explicit `css` gamut mapping method. This
+reduces out-of-gamut chroma rather than simply clipping channels. Components and
+alpha are quantized to 8-bit hex values. Color.js handles missing components using
+its color-space conversion semantics. Conversion runs during generation; the
+generated module imports neither library. See [Color.js gamut mapping](https://colorjs.io/docs/gamut-mapping).
+
+### Typography and borders
+
+Typography's font family, size, weight, letter spacing, and line height map to
+native text-style fields. A unitless line height is a multiplier and becomes
+`fontSize * lineHeight`; dimension line heights become logical units directly.
+Named font weights are normalized by Terrazzo before conversion. A font-family
+stack selects its first name because native Text accepts one font name. The app
+owns loading fonts and selecting platform-specific families.
+
+Optional `fontStyle` accepts normal/italic. `textTransform` accepts native
+none/capitalize/uppercase/lowercase values; `textDecoration` maps native
+none/underline/line-through/underline line-through values to `textDecorationLine`.
+`fontVariant` accepts normal or space-separated small-caps, numeric, and ligature
+variants supported by native text styles, and emits an array. String
+`fontVariationSettings` passes through for variable fonts. Other typography
+properties fail explicitly instead of disappearing from the generated styles.
+
+Borders emit `borderColor`, `borderWidth`, and `borderStyle`. Native borders
+support solid, dashed, and dotted styles. Custom dash patterns and CSS styles
+such as double, groove, or ridge are rejected. Border width and shadow blur must
+be non-negative; negative shadow offsets and spread remain valid.
+
+### Native API compatibility
+
+Shadows use the modern [React Native `boxShadow` API](https://reactnative.dev/docs/view-style-props#boxshadow),
+preserving multiple layers, offsets, blur, spread, inset, and alpha. The plugin
+doesn't approximate CSS blur as legacy `shadowRadius` or invent an Android
+elevation value. `boxShadow` requires the New Architecture; outset shadows require
+Android 9+ and inset shadows require Android 10+.
+
+Gradients emit `backgroundImage: 'linear-gradient(...)'` with explicit stop
+positions and converted colors. DTCG gradient tokens do not specify direction;
+`gradientAngle` supplies a global build-time direction, defaulting to 180 degrees
+(top to bottom). These require native `backgroundImage` support. The Expo SDK 58 /
+React Native 0.88 example supports the generated style properties; older React
+Native versions must be checked before consuming these outputs. Neither mapping
+requires an additional styling or gradient library.
 
 ## Stack choices
 

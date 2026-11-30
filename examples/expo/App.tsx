@@ -1,4 +1,4 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { tokens } from './src/generated/tokens';
 
 export default function App() {
@@ -10,17 +10,17 @@ export default function App() {
           From tokens to native.
         </Text>
         <Text style={styles.description}>
-          Colors, spacing, and type from one token file, used directly in
-          StyleSheet.create.
+          Typography, borders, shadows, and OKLCH colors from one token file,
+          used directly in StyleSheet.create.
         </Text>
       </View>
       <View style={styles.card}>
         <Text role="heading" style={styles.cardTitle}>
-          Made of small decisions
+          Native by design
         </Text>
         <Text style={styles.body}>
-          This card uses generated tokens for its surface, padding, corners, and
-          text. Edit tokens.json and run pnpm tokens to see them change.
+          A complete typography token, a one-pixel border, and two shadow
+          layers. All composed from generated style objects.
         </Text>
         <View style={styles.sample}>
           <View
@@ -36,12 +36,31 @@ export default function App() {
           </View>
         </View>
       </View>
+      <View style={styles.gradientCard}>
+        <Text role="heading" style={styles.cardTitle}>
+          A softer landing
+        </Text>
+        <Text style={styles.body}>
+          Gradient stops become a native backgroundImage. This inset panel uses
+          the same shadow token format, with spread and color alpha preserved.
+        </Text>
+        <View style={styles.insetPanel}>
+          <Text style={styles.tokenValue}>shadow.inset + border.sample</Text>
+        </View>
+      </View>
       <Text style={styles.footer}>
-        Plain values. Native styles. Ready for Expo Go.
+        Edit tokens.json, then run pnpm tokens to regenerate.
       </Text>
     </ScrollView>
   );
 }
+
+// Font loading and platform font availability belong to the consuming app.
+const fontFamily = Platform.select({
+  ios: tokens['font.family'],
+  android: 'sans-serif',
+  default: 'system-ui',
+});
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: tokens['color.canvas'] },
@@ -57,32 +76,39 @@ const styles = StyleSheet.create({
   },
   intro: { gap: tokens['space.medium'] },
   eyebrow: {
+    ...tokens['typography.label'],
+    fontFamily,
     color: tokens['color.accent'],
-    fontSize: tokens['font.label'],
     fontWeight: '700',
     letterSpacing: 1.5,
   },
   title: {
+    ...tokens['typography.title'],
+    fontFamily,
     color: tokens['color.ink'],
-    fontSize: tokens['font.title'],
-    fontWeight: '700',
   },
   description: {
+    ...tokens['typography.body'],
+    fontFamily,
     color: tokens['color.muted'],
-    fontSize: tokens['font.body'],
-    lineHeight: 26,
   },
   card: {
+    ...tokens['border.card'],
+    ...tokens['shadow.card'],
     backgroundColor: tokens['color.surface'],
     padding: tokens['space.large'],
     borderRadius: tokens['radius.card'],
     gap: tokens['space.medium'],
   },
-  cardTitle: { color: tokens['color.ink'], fontSize: 22, fontWeight: '600' },
-  body: {
+  cardTitle: {
+    ...tokens['typography.heading'],
+    fontFamily,
     color: tokens['color.ink'],
-    fontSize: tokens['font.body'],
-    lineHeight: 26,
+  },
+  body: {
+    ...tokens['typography.body'],
+    fontFamily,
+    color: tokens['color.ink'],
   },
   sample: {
     flexDirection: 'row',
@@ -97,10 +123,29 @@ const styles = StyleSheet.create({
     borderRadius: tokens['space.small'],
   },
   sampleLabel: { flexShrink: 1 },
-  tokenValue: { color: tokens['color.muted'], fontSize: tokens['font.label'] },
+  tokenValue: {
+    ...tokens['typography.label'],
+    fontFamily,
+    color: tokens['color.muted'],
+  },
+  gradientCard: {
+    ...tokens['gradient.surface'],
+    ...tokens['border.card'],
+    padding: tokens['space.large'],
+    borderRadius: tokens['radius.card'],
+    gap: tokens['space.medium'],
+  },
+  insetPanel: {
+    ...tokens['shadow.inset'],
+    ...tokens['border.sample'],
+    padding: tokens['space.medium'],
+    borderRadius: tokens['space.small'],
+    backgroundColor: tokens['color.surface'],
+  },
   footer: {
+    ...tokens['typography.label'],
+    fontFamily,
     color: tokens['color.ink'],
-    fontSize: tokens['font.label'],
     opacity: tokens['opacity.subtle'],
   },
 });

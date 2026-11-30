@@ -229,6 +229,13 @@ importers:
         version: 6.0.3
 
   packages/terrazzo-react-native:
+    dependencies:
+      '@terrazzo/token-tools':
+        specifier: 2.11.0
+        version: 2.11.0
+      colorjs.io:
+        specifier: 0.7.1
+        version: 0.7.1
     devDependencies:
       '@terrazzo/parser':
         specifier: 2.11.0

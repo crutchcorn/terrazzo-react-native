@@ -1,55 +1,25 @@
-import type { Plugin, TokenNormalized } from '@terrazzo/parser';
+import type { Plugin } from '@terrazzo/parser';
+import { convertToken, type ReactNativeOptions } from './convert.js';
+
+export type { ReactNativeOptions } from './convert.js';
 
 const format = 'react-native';
 
-function serializeToken(token: TokenNormalized): string {
-  switch (token.$type) {
-    case 'number':
-      return JSON.stringify(token.$value);
-    case 'dimension': {
-      if (token.$value.unit !== 'px') {
-        throw new Error(
-          `${token.id}: only px dimensions are supported by this starter.`,
-        );
-      }
-      // React Native interprets unitless dimensions as logical layout units.
-      return JSON.stringify(token.$value.value);
-    }
-    case 'color': {
-      const { colorSpace, components, alpha } = token.$value;
-      if (
-        colorSpace !== 'srgb' ||
-        components.some((component) => component === null)
-      ) {
-        throw new Error(
-          `${token.id}: only sRGB colors with numeric components are supported by this starter.`,
-        );
-      }
-      const channels = components.map((component) => {
-        const channel = Math.min(1, Math.max(0, component ?? 0));
-        const value = Math.round(channel * 255);
-        return value.toString(16).padStart(2, '0');
-      });
-      const opacity = Math.round(alpha * 255)
-        .toString(16)
-        .padStart(2, '0');
-      const color = `#${channels.join('')}${opacity}`;
-      return JSON.stringify(color);
-    }
-    default:
-      throw new Error(
-        `${token.id}: token type "${token.$type}" is not supported by this starter.`,
-      );
-  }
-}
-
-export default function reactNative(): Plugin {
+export default function reactNative(options: ReactNativeOptions = {}): Plugin {
+  const rootFontSize = options.rootFontSize ?? 16;
+  const gradientAngle = options.gradientAngle ?? 180;
+  if (!Number.isFinite(rootFontSize) || rootFontSize <= 0)
+    throw new Error('rootFontSize must be a positive finite number.');
+  if (!Number.isFinite(gradientAngle))
+    throw new Error('gradientAngle must be finite.');
+  const conversionOptions = { rootFontSize, gradientAngle };
   return {
     name: 'terrazzo-react-native',
     transform({ resolver, setTransform }) {
       const tokens = resolver.apply({});
       for (const [id, token] of Object.entries(tokens)) {
-        const value = serializeToken(token);
+        const converted = convertToken(token, conversionOptions);
+        const value = JSON.stringify(converted);
         setTransform(id, { format, value, input: {} });
       }
     },

@@ -1,6 +1,6 @@
 # terrazzo-react-native
 
-A starter [Terrazzo plugin](https://terrazzo.app/docs/reference/plugin-api/) that
+A [Terrazzo plugin](https://terrazzo.app/docs/reference/plugin-api/) that
 generates tokens for React Native's `StyleSheet.create`. The generated TypeScript
 module has no runtime dependencies and works in Expo Go.
 
@@ -15,7 +15,7 @@ import reactNative from 'terrazzo-react-native';
 export default defineConfig({
   tokens: ['./tokens.json'],
   outDir: './src/generated/',
-  plugins: [reactNative()],
+  plugins: [reactNative({ rootFontSize: 16, gradientAngle: 180 })],
 });
 ```
 
@@ -28,14 +28,56 @@ import { tokens } from './src/generated/tokens';
 
 const styles = StyleSheet.create({
   card: {
+    ...tokens['border.card'],
+    ...tokens['shadow.card'],
     backgroundColor: tokens['color.surface'],
     padding: tokens['space.large'],
+  },
+  title: {
+    ...tokens['typography.title'],
+    color: tokens['color.ink'],
+  },
+  gradient: {
+    ...tokens['gradient.surface'],
   },
 });
 ```
 
-Currently supported: numbers, px dimensions mapped to native logical units,
-numeric sRGB colors as hex with alpha, and aliases to these values. Other types,
-units, and color spaces fail explicitly. Only the default resolver context is
-emitted; alternate modes and themes are not implemented yet. See the
-[conversion contract](../../docs/workspace.md#conversion-contract) for details.
+Scalar tokens produce primitive values. Typography, border, shadow, and gradient
+tokens produce style objects to spread into `StyleSheet.create`.
+
+| Token         | Generated value                                                       |
+| ------------- | --------------------------------------------------------------------- |
+| `color`       | sRGB hex with alpha, converted from Terrazzo's supported color spaces |
+| `number`      | Number                                                                |
+| `dimension`   | Logical units: px directly; rem × `rootFontSize` (default 16)         |
+| `fontFamily`  | First name from the font stack                                        |
+| `fontWeight`  | Numeric weight, including normalized named weights                    |
+| `strokeStyle` | `solid`, `dashed`, or `dotted`                                        |
+| `typography`  | Native text style, including absolute line height                     |
+| `border`      | `borderWidth`, `borderColor`, and `borderStyle`                       |
+| `shadow`      | `boxShadow` string retaining layers, inset, spread, and alpha         |
+| `gradient`    | `backgroundImage` linear gradient; default direction is 180°          |
+
+`rootFontSize` must be positive and finite. `gradientAngle` must be finite; it
+supplies the direction absent from DTCG gradient tokens. Both options apply to
+all tokens in a build. Typography letter spacing and dimension line heights can
+use em relative to that typography token's font size. Standalone em values lack
+this context and are rejected.
+
+Font availability and loading belong to the consuming app. A font stack chooses
+its first name; it does not create runtime fallback behavior. The Expo example
+selects an appropriate built-in system font for each platform.
+
+Shadows require React Native's New Architecture `boxShadow` API. Android supports
+outset shadows on Android 9+ and inset shadows on Android 10+. Gradients require
+`backgroundImage` support; the example uses Expo SDK 58 / React Native 0.88.
+Generated modules need no runtime dependencies or additional styling solution.
+
+Custom dash patterns, unsupported border styles, and typography properties with
+no native mapping fail with the token ID in the error. Duration, cubic Bézier,
+transition, boolean, string, and link tokens have no direct style mapping and
+also fail; exclude irrelevant tokens with Terrazzo's `ignore.tokens` configuration.
+Only the default resolver context is emitted. See the
+[conversion contract](../../docs/workspace.md#conversion-contract) for color,
+typography, and platform details.
